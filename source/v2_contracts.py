@@ -205,7 +205,7 @@ def validate_history(payload):
         if not isinstance(entry["publishedAt"], str) or not entry["publishedAt"]:
             raise ContractError(f"{label} has an invalid publishedAt value.")
         changes = _object(entry["changes"], f"{label} changes")
-        if set(changes) != set(LANGUAGES):
+        if not set(LANGUAGES).issubset(changes) or set(changes) - set(LANGUAGES) - {"ZH", "TW"}:
             raise ContractError(f"{label} must provide KR, JP, and EN changes.")
         for language, text in changes.items():
             text = _object(text, f"{label} {language}")

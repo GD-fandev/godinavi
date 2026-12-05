@@ -8,7 +8,7 @@ from pathlib import Path
 from tkinter import font as tkfont
 
 from godinavi.window_attachment import (
-    attach_above, client_screen_rect, find_godius_window, make_activatable_toolwindow,
+    attach_above, client_screen_rect, find_godius_window, make_activatable_toolwindow, move_modal,
 )
 from config_store import load_section, save_section
 
@@ -18,7 +18,7 @@ V2_POSITION_PATH = POSITION_PATH.with_name("v2-modal-positions.json")
 
 
 def select_font_family(code, available):
-    choices = {
+    choices = {'ZH': ('Noto Sans TC', 'Microsoft JhengHei', 'Segoe UI'),
         "KR": ("Noto Sans KR", "Malgun Gothic", "Segoe UI"),
         "JP": ("Noto Sans JP", "Yu Gothic UI", "Meiryo UI", "Segoe UI"),
         "EN": ("Noto Sans", "Segoe UI", "Arial"),
@@ -89,33 +89,83 @@ def place_modal(window, minimum_width=600, minimum_height=500, position_key=None
     return owner, bounds
 
 
-def bind_modal_drag(window, widgets, bounds_provider, position_key=None):
-    drag = {"start": None, "origin": None}
+class ModalDrag:
+    """Coalesce pointer events and keep expensive layout work off the drag path."""
 
-    def start(event):
-        drag["start"] = event.x_root, event.y_root
-        drag["origin"] = window.winfo_x(), window.winfo_y()
+    def __init__(self, window, bounds_provider=None, position_key=None, on_start=None, on_stop=None):
+        self.window = window
+        self.bounds_provider = bounds_provider
+        self.position_key = position_key
+        self.on_start, self.on_stop = on_start, on_stop
+        self.origin = self.pending = self.job = None
+        self.last_position = None
+        self.bounds = None
+        window.bind("<Destroy>", self.destroy, add="+")
 
-    def move(event):
-        if not drag["start"] or not drag["origin"]:
+    def start(self, event):
+        self.cancel_pending()
+        self.origin = (event.x_root, event.y_root, self.window.winfo_x(), self.window.winfo_y())
+        self.size = (self.window.winfo_width(), self.window.winfo_height())
+        self.bounds = self.bounds_provider() if self.bounds_provider else None
+        self.last_position = self.origin[2:]
+        self.window._modal_dragging = True
+        if self.on_start:
+            self.on_start(event)
+
+    def motion(self, event):
+        if self.origin is None:
             return
-        sx, sy = drag["start"]
-        ox, oy = drag["origin"]
+        sx, sy, ox, oy = self.origin
         x, y = ox + event.x_root - sx, oy + event.y_root - sy
-        left, top, right, bottom = bounds_provider()
-        x = max(left, min(x, right - window.winfo_width()))
-        y = max(top, min(y, bottom - window.winfo_height()))
-        window.geometry(f"+{round(x)}+{round(y)}")
+        if self.bounds:
+            left, top, right, bottom = self.bounds
+            x = max(left, min(x, right - self.size[0]))
+            y = max(top, min(y, bottom - self.size[1]))
+        self.pending = (round(x), round(y))
+        if self.job is None:
+            self.job = self.window.after(8, self.flush)
 
-    def stop(_event):
-        drag["start"] = None
-        drag["origin"] = None
-        _save_position(position_key, window.winfo_x(), window.winfo_y(), bounds_provider())
+    def flush(self):
+        self.job = None
+        position, self.pending = self.pending, None
+        if position is not None and position != self.last_position:
+            move_modal(self.window, *position)
+            self.last_position = position
 
+    def cancel_pending(self):
+        if self.job is not None:
+            self.window.after_cancel(self.job)
+        self.job = self.pending = None
+
+    def stop(self, event=None):
+        if self.origin is None:
+            return
+        if event is not None:
+            self.motion(event)
+        if self.job is not None:
+            self.window.after_cancel(self.job)
+        self.flush()
+        self.origin = None
+        self.window._modal_dragging = False
+        if self.position_key and self.bounds and self.last_position:
+            _save_position(self.position_key, *self.last_position, self.bounds)
+        if self.on_stop:
+            self.on_stop(event)
+
+    def destroy(self, event):
+        if event.widget is self.window:
+            self.cancel_pending()
+            self.origin = None
+
+
+def bind_modal_drag(window, widgets, bounds_provider=None, position_key=None, *, on_start=None, on_stop=None):
+    drag = ModalDrag(window, bounds_provider, position_key, on_start, on_stop)
+    window._modal_drag = drag
     for widget in widgets:
-        widget.bind("<ButtonPress-1>", start)
-        widget.bind("<B1-Motion>", move)
-        widget.bind("<ButtonRelease-1>", stop)
+        widget.bind("<ButtonPress-1>", drag.start)
+        widget.bind("<B1-Motion>", drag.motion)
+        widget.bind("<ButtonRelease-1>", drag.stop)
+    return drag
 
 
 def activate_modal(window):

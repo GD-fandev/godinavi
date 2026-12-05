@@ -5,7 +5,7 @@ from pathlib import Path
 from monster_pak import PakReader
 
 
-SUPPORTED_LOCALES = ("ko", "ja", "en")
+SUPPORTED_LOCALES = ("ko", "ja", "en", "zh-TW")
 ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9_-]*$")
 
 

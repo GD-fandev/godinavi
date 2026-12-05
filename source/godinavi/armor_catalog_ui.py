@@ -1,3 +1,4 @@
+from godinavi.ui_fonts import current_font_family
 import json
 import math
 import os
@@ -24,7 +25,39 @@ SCROLL_FRAME_MS = 8
 SCROLL_EASING_SECONDS = 0.035
 PREFERENCES_PATH = Path(os.environ.get("LOCALAPPDATA", Path.cwd())) / "GodiNavi" / "armor-catalog-preferences.json"
 
-TEXTS = {
+TEXTS = {'ZH': {'title': '裝備圖鑑',
+     'search': '搜尋名稱',
+     'all': '全部',
+     'male': '男性',
+     'female': '女性',
+     'armor': '盔甲',
+     'clothes': '服裝',
+     'shoes': '鞋子',
+     'outfit': '造型服裝',
+     'level': '需求等級',
+     'base': '基本',
+     'enhanced': '強化',
+     'weight': '重量',
+     'color': '顏色',
+     'sort': '排序',
+     'sort_name': '名稱',
+     'sort_level_asc': '等級：由低至高',
+     'sort_level_desc': '等級：由高至低',
+     'sort_category': '分類',
+     'count': '{count} 件物品',
+     'no_results': '沒有符合篩選條件的裝備。',
+     'variants': '染色色票',
+     'move_speed': '移動速度',
+     'poison_resistance': '毒抗性',
+     'disease_resistance': '疾病抗性',
+     'portal_feature': '傳送功能',
+     'experience_5': '經驗值 5%',
+     'max_resources_5': 'HP／MP／SP 上限 +5%',
+     'magic_physical_damage_10': '魔法／物理傷害 +10',
+     'set': '套裝',
+     'dye_credit': '染色資料提供：{names}',
+     'unknown_color': '暫無\n資料',
+     'close': '關閉'},
     "KR": {"title": "장비 도감", "search": "이름 검색", "all": "전체", "male": "남자", "female": "여자",
            "armor": "갑옷", "clothes": "옷", "shoes": "신발", "outfit": "코스튬", "level": "착용 레벨",
            "base": "기본", "enhanced": "강화", "weight": "무게", "color": "색상", "sort": "정렬",
@@ -246,7 +279,7 @@ class ArmorCatalogUI:
         return value if value in TEXTS else "EN"
 
     def locale(self):
-        return {"KR": "ko", "JP": "ja", "EN": "en"}[self.language()]
+        return {'ZH': 'zh-TW', "KR": "ko", "JP": "ja", "EN": "en"}[self.language()]
 
     def texts(self):
         return TEXTS[self.language()]
@@ -276,7 +309,7 @@ class ArmorCatalogUI:
     def build_window(self):
         text, family = self.texts(), modal_font_family(self.master, self.language())
         self.font_family = family
-        self.title_font = tkfont.Font(root=self.master, family="Noto Sans KR", size=13, weight="bold")
+        self.title_font = tkfont.Font(root=self.master, family=current_font_family(), size=13, weight="bold")
         self.displayed_ids.clear()
         self.card_row_count = 0
         win = tk.Toplevel(self.master)
@@ -409,7 +442,7 @@ class ArmorCatalogUI:
         clothing_mode = self.category_var.get() in {"armor", "clothes"} or (
             self.category_var.get() == "shoes" and self.shoe_dye_mode_var.get() == "clothing")
         if self.category_var.get() == "shoes":
-            mode_labels = {"ko": ("옷 염색", "신발 염색"), "en": ("Clothing dye", "Shoe dye"),
+            mode_labels = {'zh-TW': ('服裝染色', '鞋子染色'), "ko": ("옷 염색", "신발 염색"), "en": ("Clothing dye", "Shoe dye"),
                            "ja": ("服の染色", "靴の染色")}.get(self.locale(), ("Clothing dye", "Shoe dye"))
             for value, label in zip(("clothing", "shoe"), mode_labels):
                 tk.Radiobutton(self.global_color_frame, text=label, value=value,
@@ -491,7 +524,7 @@ class ArmorCatalogUI:
         if not self.visible_items:
             self.no_results_label = self.card_canvas.create_text(
                 self.card_canvas.winfo_width() / 2, 50, text=self.texts()["no_results"], fill=MUTED,
-                font=("Noto Sans KR", 12),
+                font=(current_font_family(), 12),
             )
         self.resize_viewport()
         self.card_canvas.yview_moveto(0)
@@ -555,24 +588,24 @@ class ArmorCatalogUI:
         image_tag = f"image:{item['id']}"
         card.create_rectangle(16, 32, 186, 182, fill="#151310", outline="", tags=image_tag)
         image_label = card.create_image(16, 32, anchor="nw", tags=image_tag)
-        image_fallback = card.create_text(101, 107, text="No image", fill=MUTED, tags=image_tag)
+        image_fallback = card.create_text(101, 107, text="暫無圖片" if self.language() == "ZH" else "No image", fill=MUTED, tags=image_tag)
         title_label = card.create_text(206, 31, fill="#f2d995", anchor="w", font=self.title_font)
         meta = f'{text[item["gender"]]} · {text[item["category"]]}'
         if item.get("category") != "shoes":
             meta += f' · Lv.{item.get("required_level", 0)}'
         card.create_text(16, 7, text=meta, fill=MUTED, anchor="nw", width=170,
-                         font=("Noto Sans KR", 8))
+                         font=(current_font_family(), 8))
         stat_widgets = {}
         for row_index, (metric, label_text) in enumerate((("ac", "AC"), ("dc", "DC"), ("weight", text["weight"]))):
             row_y = 66 + row_index * 23
             card.create_text(206, row_y + 13, text=label_text, fill="#f2d995", anchor="w",
-                             font=("Noto Sans KR", 10, "bold"))
+                             font=(current_font_family(), 10, "bold"))
             base_label = card.create_text(336, row_y + 13, fill=TEXT, anchor="e",
-                                          font=("Noto Sans KR", 10, "bold"))
+                                          font=(current_font_family(), 10, "bold"))
             bonus_label = card.create_text(396, row_y + 13, fill=GOLD, anchor="e",
-                                           font=("Noto Sans KR", 10, "bold"))
+                                           font=(current_font_family(), 10, "bold"))
             total_label = card.create_text(468, row_y + 13, fill="#e36a5d", anchor="e",
-                                           font=("Noto Sans KR", 10, "bold"))
+                                           font=(current_font_family(), 10, "bold"))
             stat_widgets[metric] = (base_label, bonus_label, total_label)
         set_effect = item.get("set_effect")
         set_var = tk.BooleanVar(value=False)
@@ -581,7 +614,7 @@ class ArmorCatalogUI:
             required_ref = set_effect.get("required_item", {})
             required = self.items_by_id.get(required_ref.get("id"), required_ref)
             full_set_name = f'{text["set"]}: {localized_name(required, self.locale())}'
-            set_font = tkfont.Font(root=self.master, family="Noto Sans KR", size=8)
+            set_font = tkfont.Font(root=self.master, family=current_font_family(), size=8)
             short_set_name = ellipsize(full_set_name, set_font, 145)
             set_check = self.draw_control(
                 card, item["id"], "set", (16, 182, 186, 206),
@@ -600,7 +633,7 @@ class ArmorCatalogUI:
         effect_width = 280 if item.get("category") == "outfit" else 195
         effect_label = card.create_text(
             206, 172, fill=MUTED, anchor="w", justify="left", width=effect_width,
-            font=("Noto Sans KR", 8),
+            font=(current_font_family(), 8),
         )
         colors = item.get("colors") or []
         selected_color = catalog_color_selection(self.category_var.get(), self.color_var.get())
@@ -711,7 +744,7 @@ class ArmorCatalogUI:
             state["photo"] = photo
         except Exception:
             state["card"].itemconfigure(state["image"], image="")
-            state["card"].itemconfigure(state["image_fallback"], text="No image")
+            state["card"].itemconfigure(state["image_fallback"], text="暫無圖片" if self.language() == "ZH" else "No image")
 
     def adjust_enhancement(self, item_id, delta):
         state = self.card_states.get(item_id)
@@ -778,7 +811,7 @@ class ArmorCatalogUI:
                     self.variant_photos.append(photo)
                     image_label.configure(image=photo)
                 except Exception:
-                    image_label.configure(text="No image", fg=MUTED)
+                    image_label.configure(text="暫無圖片" if self.language() == "ZH" else "No image", fg=MUTED)
             if not unknown and any(self.store.matching_shoe_color(shoe, color_id) is None for shoe in set_shoes):
                 tk.Label(cell, text=text["unknown_color"], bg=PANEL, fg=MUTED,
                          font=(family, 9)).pack()

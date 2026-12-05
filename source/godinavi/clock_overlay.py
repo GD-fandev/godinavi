@@ -1,3 +1,4 @@
+from godinavi.ui_fonts import current_font_family
 from auto_ui.mode import legacy_enabled
 from auto_ui.region_display import exclude_from_capture
 from auto_ui.service import service as auto_regions
@@ -33,7 +34,47 @@ def format_clock_time(now, use_24_hour=False):
     hour = now.hour % 12 or 12
     return f"{period} {hour:02d}:{now.minute:02d}"
 
-CLOCK_TEXTS = {
+CLOCK_TEXTS = {'ZH': {'on': '時鐘顯示：開啟',
+     'off': '時鐘顯示：關閉',
+     'adjust': '拖曳移動 · 滾輪調整透明度',
+     'title': '時鐘',
+     'alarm': '鬧鐘',
+     'stopwatch': '計時器',
+     'alarm_pending': '最多可設定 5 個鬧鐘。',
+     'alarm_add': '+ 新增鬧鐘',
+     'alarm_time': '時間',
+     'alarm_memo': '備註',
+     'alarm_sound': '音效',
+     'alarm_enabled': '開啟',
+     'alarm_delete': '刪除',
+     'alarm_stop': '停止',
+     'alarm_snooze': '+5 分鐘',
+     'alarm_default_memo': '鬧鐘',
+     'alarm_max': '最多可設定 5 個鬧鐘。',
+     'hours': '時',
+     'minutes': '分',
+     'seconds': '秒',
+     'start': '開始',
+     'resume': '播放',
+     'pause': '暫停',
+     'stop': '停止',
+     'close': '關閉',
+     'invalid_time': '請設定至少一秒的時間。',
+     'overlay_on': '浮動視窗：開啟',
+     'overlay_off': '浮動視窗：關閉',
+     'sound_volume': '音量',
+     'five_second_alert': '最後 5 秒提醒',
+     'xp_mode_on': '經驗值追蹤：開啟',
+     'xp_mode_off': '經驗值追蹤：關閉',
+     'xp_region': '設定範圍',
+     'xp_meter_on': '經驗值計量表：開啟',
+     'xp_meter_off': '經驗值計量表：關閉',
+     'xp_recognized': '辨識結果：{value}',
+     'xp_no_value': '等待辨識',
+     'xp_recent': '最近測量結果',
+     'xp_clear': '清除測量結果',
+     'xp_empty': '尚無測量結果。',
+     'xp_done': '完成'},
     "KR": {
         "on": "시계 표시: 사용중", "off": "시계 표시: 미사용중", "adjust": "드래그 이동 · 휠로 투명도 조절",
         "title": "시계", "alarm": "알람 설정", "stopwatch": "스톱워치", "alarm_pending": "알람을 최대 5개까지 설정할 수 있습니다.",
@@ -321,7 +362,8 @@ class ClockOverlay:
         if current != self.last_time or self.photo is None:
             self.last_time = current
             self.render()
-        window.deiconify()
+        if not window.winfo_viewable():
+            window.deiconify()
         self.position()
         if self.editing:
             self.show_edit_chrome()
@@ -383,7 +425,7 @@ class ClockOverlay:
         header.pack_propagate(False)
         title = tk.Label(
             header, text=text["title"], bg=HEADER, fg="#ffe09a", anchor="w",
-            padx=14, font=("Noto Sans KR", 11, "bold"), cursor="fleur",
+            padx=14, font=(current_font_family(), 11, "bold"), cursor="fleur",
         )
         title.pack(side="left", fill="both", expand=True)
         format_buttons = {}
@@ -409,7 +451,7 @@ class ClockOverlay:
                 fg="#fff1c9" if self.use_24_hour == value else "#c8b58e",
                 activebackground="#b18a3d", activeforeground="#fff8df",
                 relief="flat", bd=0, padx=10, pady=3,
-                font=("Noto Sans KR", 9, "bold"), cursor="hand2",
+                font=(current_font_family(), 9, "bold"), cursor="hand2",
             )
             button.pack(side="left", padx=(0, 3 if value else 10), pady=7)
             format_buttons[value] = button
@@ -420,7 +462,7 @@ class ClockOverlay:
             button = tk.Button(
                 tabs, text=label, command=lambda current=key: self.select_control_tab(current),
                 relief="flat", bd=0, padx=18, pady=7, cursor="hand2",
-                font=("Noto Sans KR", 9, "bold"),
+                font=(current_font_family(), 9, "bold"),
             )
             button.pack(side="left", padx=(0, 4))
             self.control_tab_buttons[key] = button
@@ -434,7 +476,7 @@ class ClockOverlay:
         tk.Button(
             footer, text=text["close"], command=self.close_control_modal,
             bg="#3b3022", fg="#f3d68f", activebackground=HEADER, activeforeground="#fff4d2",
-            relief="flat", bd=0, padx=18, pady=6, font=("Noto Sans KR", 9, "bold"), cursor="hand2",
+            relief="flat", bd=0, padx=18, pady=6, font=(current_font_family(), 9, "bold"), cursor="hand2",
         ).pack(side="right")
         bind_modal_drag(window, (header, title), lambda: self.target_rect_provider() or (0, 0, window.winfo_screenwidth(), window.winfo_screenheight()), "clock_control")
         bind_modal_escape(window, self.close_control_modal)
@@ -498,7 +540,7 @@ class ClockOverlay:
         text = self.texts()
         tk.Label(
             self.control_body, text=text["alarm_pending"], bg="#2a2118", fg="#bda982",
-            anchor="w", font=("Noto Sans KR", 9),
+            anchor="w", font=(current_font_family(), 9),
         ).pack(fill="x", pady=(0, 10))
         self.alarm_rows = []
         rows = tk.Frame(self.control_body, bg="#17130f", padx=8, pady=8)
@@ -512,13 +554,13 @@ class ClockOverlay:
             footer, text=text["alarm_add"], command=self.add_alarm,
             state="normal" if len(alarm_source) < 5 else "disabled",
             bg="#6b5537", fg="#fff1c9", activebackground="#806846", activeforeground="#ffffff",
-            relief="flat", bd=0, padx=14, pady=6, cursor="hand2", font=("Noto Sans KR", 9, "bold"),
+            relief="flat", bd=0, padx=14, pady=6, cursor="hand2", font=(current_font_family(), 9, "bold"),
         )
         add.pack(side="left")
         alarm_volume = tk.Frame(footer, bg="#2a2118")
         alarm_volume.pack(side="right")
         tk.Label(alarm_volume, text=text["sound_volume"], bg="#2a2118", fg="#bda982",
-                 font=("Noto Sans KR", 9)).pack(side="left", padx=(0, 6))
+                 font=(current_font_family(), 9)).pack(side="left", padx=(0, 6))
         self.alarm_volume_scale = RoundSlider(
             alarm_volume, value=self.alarm_draft_volume if self.alarm_draft_volume is not None else self.alarm_sound_volume, length=120,
             background="#2a2118", trough="#17130f", fill=GOLD,
@@ -538,7 +580,7 @@ class ClockOverlay:
         tk.Checkbutton(
             row, variable=enabled, text=text["alarm_enabled"], command=self.save_alarm_rows,
             bg="#2a2118", fg="#fff1c9", selectcolor="#17130f", activebackground="#2a2118",
-            activeforeground="#ffffff", font=("Noto Sans KR", 8),
+            activeforeground="#ffffff", font=(current_font_family(), 8),
         ).pack(side="left", padx=(0, 6))
         hour_box = tk.Spinbox(row, from_=0, to=23, textvariable=hour, width=3, format="%02.0f",
                               bg="#3b3022", fg="#fff1c9", buttonbackground=HEADER, justify="center")
@@ -548,17 +590,17 @@ class ClockOverlay:
                                 bg="#3b3022", fg="#fff1c9", buttonbackground=HEADER, justify="center")
         minute_box.pack(side="left", padx=(0, 8))
         entry = tk.Entry(row, textvariable=memo, bg="#3b3022", fg="#fff1c9", insertbackground="#fff1c9",
-                         relief="flat", width=24, font=("Noto Sans KR", 9))
+                         relief="flat", width=24, font=(current_font_family(), 9))
         entry.pack(side="left", fill="x", expand=True, padx=(0, 8), ipady=3)
         menu = tk.OptionMenu(row, sound, "warn", command=lambda _value: self.save_alarm_rows())
         menu.configure(bg="#3b3022", fg="#fff1c9", activebackground=HEADER, relief="flat", bd=0,
-                       highlightthickness=0, width=6, font=("Noto Sans KR", 8))
+                       highlightthickness=0, width=6, font=(current_font_family(), 8))
         menu["menu"].configure(bg="#3b3022", fg="#fff1c9")
         menu.pack(side="left", padx=(0, 6))
         tk.Button(
             row, text=text["alarm_delete"], command=lambda i=index: self.delete_alarm(i),
             bg="#762f2b", fg="#fff1c9", activebackground="#923b35", activeforeground="#ffffff",
-            relief="flat", bd=0, padx=8, pady=3, cursor="hand2", font=("Noto Sans KR", 8),
+            relief="flat", bd=0, padx=8, pady=3, cursor="hand2", font=(current_font_family(), 8),
         ).pack(side="left")
         values = (enabled, hour, minute, memo, sound)
         self.alarm_rows.append(values)
@@ -644,7 +686,7 @@ class ClockOverlay:
         volume = tk.Frame(controls, bg="#2a2118")
         volume.pack(side="left", padx=(0, 12))
         tk.Label(
-            volume, text=text["sound_volume"], bg="#2a2118", fg="#bda982", font=("Noto Sans KR", 9),
+            volume, text=text["sound_volume"], bg="#2a2118", fg="#bda982", font=(current_font_family(), 9),
         ).pack(side="left", padx=(0, 6))
         self.stopwatch_volume_scale = RoundSlider(
             volume, value=self.stopwatch_sound_volume, length=105,
@@ -668,11 +710,11 @@ class ClockOverlay:
             )
             spinbox.pack()
             self.stopwatch_inputs.append(spinbox)
-            tk.Label(cell, text=label, bg="#2a2118", fg="#bda982", font=("Noto Sans KR", 9)).pack(pady=(5, 0))
+            tk.Label(cell, text=label, bg="#2a2118", fg="#bda982", font=(current_font_family(), 9)).pack(pady=(5, 0))
         self.stopwatch_overlay_toggle_button = tk.Button(
             controls, command=self.toggle_stopwatch_overlay, bg="#3b3022", fg="#fff1c9",
             activebackground=HEADER, activeforeground="#ffffff", relief="flat", bd=0,
-            padx=10, pady=6, cursor="hand2", font=("Noto Sans KR", 9, "bold"),
+            padx=10, pady=6, cursor="hand2", font=(current_font_family(), 9, "bold"),
         )
         self.stopwatch_overlay_toggle_button.pack(side="left", padx=(10, 0))
         for variable in self.stopwatch_input_vars:
@@ -683,25 +725,25 @@ class ClockOverlay:
         self.stopwatch_start_button = tk.Button(
             buttons, command=self.start_stopwatch, bg="#6b5537", fg="#fff1c9",
             activebackground="#806846", activeforeground="#ffffff", relief="flat", bd=0,
-            padx=18, pady=7, cursor="hand2", font=("Noto Sans KR", 9, "bold"),
+            padx=18, pady=7, cursor="hand2", font=(current_font_family(), 9, "bold"),
         )
         self.stopwatch_start_button.pack(side="left", padx=4)
         self.stopwatch_pause_button = tk.Button(
             buttons, text=text["pause"], command=self.pause_stopwatch, bg="#3b3022", fg="#fff1c9",
             activebackground=HEADER, activeforeground="#ffffff", relief="flat", bd=0,
-            padx=18, pady=7, cursor="hand2", font=("Noto Sans KR", 9, "bold"),
+            padx=18, pady=7, cursor="hand2", font=(current_font_family(), 9, "bold"),
         )
         self.stopwatch_pause_button.pack(side="left", padx=4)
         tk.Button(
             buttons, text=text["stop"], command=self.stop_stopwatch, bg="#762f2b", fg="#fff1c9",
             activebackground="#923b35", activeforeground="#ffffff", relief="flat", bd=0,
-            padx=18, pady=7, cursor="hand2", font=("Noto Sans KR", 9, "bold"),
+            padx=18, pady=7, cursor="hand2", font=(current_font_family(), 9, "bold"),
         ).pack(side="left", padx=4)
         self.stopwatch_five_second_alert_var = tk.BooleanVar(value=self.stopwatch_five_second_alert)
         tk.Checkbutton(
             self.control_body, text=text["five_second_alert"], variable=self.stopwatch_five_second_alert_var,
             command=self.toggle_five_second_alert, bg="#2a2118", fg="#fff1c9", selectcolor="#17130f",
-            activebackground="#2a2118", activeforeground="#ffffff", font=("Noto Sans KR", 9),
+            activebackground="#2a2118", activeforeground="#ffffff", font=(current_font_family(), 9),
         ).pack(pady=(12, 0))
         xp_panel = tk.Frame(self.control_body, bg="#17130f", padx=10, pady=9)
         xp_panel.pack(fill="both", expand=True, pady=(16, 0))
@@ -710,33 +752,33 @@ class ClockOverlay:
         self.xp_toggle_button = tk.Button(
             xp_controls, command=self.toggle_xp_mode, bg="#3b3022", fg="#fff1c9",
             activebackground=HEADER, activeforeground="#ffffff", relief="flat", bd=0,
-            padx=12, pady=5, cursor="hand2", font=("Noto Sans KR", 9, "bold"),
+            padx=12, pady=5, cursor="hand2", font=(current_font_family(), 9, "bold"),
         )
         self.xp_toggle_button.pack(side="left")
         tk.Button(
             xp_controls, text=text["xp_region"], command=self.open_xp_region_editor,
             bg="#3b3022", fg="#fff1c9", activebackground=HEADER, activeforeground="#ffffff",
-            relief="flat", bd=0, padx=12, pady=5, cursor="hand2", font=("Noto Sans KR", 9),
+            relief="flat", bd=0, padx=12, pady=5, cursor="hand2", font=(current_font_family(), 9),
         ).pack(side="left", padx=(6, 0))
         self.xp_meter_toggle_button = tk.Button(
             xp_controls, command=self.toggle_xp_meter, bg="#3b3022", fg="#fff1c9",
             activebackground=HEADER, activeforeground="#ffffff", relief="flat", bd=0,
-            padx=12, pady=5, cursor="hand2", font=("Noto Sans KR", 9, "bold"),
+            padx=12, pady=5, cursor="hand2", font=(current_font_family(), 9, "bold"),
         )
         self.xp_meter_toggle_button.pack(side="left", padx=(6, 0))
         self.xp_status_label = tk.Label(
-            xp_controls, bg="#17130f", fg="#ffe09a", anchor="e", font=("Noto Sans KR", 9, "bold"),
+            xp_controls, bg="#17130f", fg="#ffe09a", anchor="e", font=(current_font_family(), 9, "bold"),
         )
         self.xp_status_label.pack(side="right", fill="x", expand=True)
         history_header = tk.Frame(xp_panel, bg="#17130f")
         history_header.pack(fill="x", pady=(8, 3))
         tk.Label(
-            history_header, text=text["xp_recent"], bg="#17130f", fg="#bda982", font=("Noto Sans KR", 9, "bold"),
+            history_header, text=text["xp_recent"], bg="#17130f", fg="#bda982", font=(current_font_family(), 9, "bold"),
         ).pack(side="left")
         tk.Button(
             history_header, text=text["xp_clear"], command=self.clear_xp_history,
             bg="#3b3022", fg="#bda982", activebackground=HEADER, activeforeground="#ffffff",
-            relief="flat", bd=0, padx=8, pady=2, cursor="hand2", font=("Noto Sans KR", 8),
+            relief="flat", bd=0, padx=8, pady=2, cursor="hand2", font=(current_font_family(), 8),
         ).pack(side="right")
         self.xp_history_list = tk.Listbox(
             xp_panel, height=5, bg="#2a2118", fg="#f1e5c7", selectbackground=HEADER,
@@ -807,7 +849,7 @@ class ClockOverlay:
         elif not self.settings.get("clock_xp_region"):
             hwnd = self.owner_hwnd_provider() if self.owner_hwnd_provider else None
             client = self.target_rect_provider() if self.target_rect_provider else None
-            layout = auto_regions.snapshot(hwnd, client)
+            layout = auto_regions.request_snapshot(hwnd, client)
             if legacy_enabled(self.settings):
                 self.open_xp_region_editor()
         self.save()
@@ -840,7 +882,7 @@ class ClockOverlay:
             return None
         if not legacy_enabled(self.settings):
             hwnd = self.owner_hwnd_provider() if self.owner_hwnd_provider else None
-            layout = auto_regions.snapshot(hwnd, client)
+            layout = auto_regions.request_snapshot(hwnd, client)
             return layout.bbox("experience?", include_inactive=allow_default)
         left, top, right, bottom = map(int, client)
         client_width, client_height = right - left, bottom - top
@@ -911,7 +953,7 @@ class ClockOverlay:
         lock.configure(bg=GOLD)
         tk.Button(lock, text=self.texts()["xp_done"], command=lambda: self.close_xp_region_editor(True),
                   bg="#3b3022", fg="#fff1c9", relief="flat", bd=0, padx=10, pady=5,
-                  cursor="hand2", font=("Noto Sans KR", 9, "bold")).pack(padx=1, pady=1)
+                  cursor="hand2", font=(current_font_family(), 9, "bold")).pack(padx=1, pady=1)
         make_noactivate_toolwindow(lock)
 
     def open_xp_region_editor(self):
@@ -1181,7 +1223,7 @@ class ClockOverlay:
             duration = self.requested_stopwatch_duration()
             if duration <= 0:
                 if self.stopwatch_display:
-                    self.stopwatch_display.configure(text=self.texts()["invalid_time"], font=("Noto Sans KR", 10, "bold"))
+                    self.stopwatch_display.configure(text=self.texts()["invalid_time"], font=(current_font_family(), 10, "bold"))
                 return
             self.settings["clock_stopwatch_last_duration"] = duration
             self.stopwatch_configured_duration = duration
@@ -1432,8 +1474,11 @@ class ClockOverlay:
         window = self.ensure_stopwatch_overlay()
         if not self.game_group_is_foreground(window):
             return
-        self.stopwatch_overlay_label.configure(text=self.format_duration(self.stopwatch_remaining))
-        window.deiconify()
+        display = self.format_duration(self.stopwatch_remaining)
+        if self.stopwatch_overlay_label.cget("text") != display:
+            self.stopwatch_overlay_label.configure(text=display)
+        if not window.winfo_viewable():
+            window.deiconify()
         self.position_stopwatch_overlay()
         if self.stopwatch_xp_gain_visible:
             self.show_stopwatch_xp_gain()
@@ -1450,7 +1495,8 @@ class ClockOverlay:
             return
         if self.stopwatch_overlay_drag_origin or self.stopwatch_overlay_resize_origin:
             return
-        self.stopwatch_window.update_idletasks()
+        if not self.stopwatch_window.winfo_viewable():
+            self.stopwatch_window.update_idletasks()
         rect = self.target_rect_provider() if self.target_rect_provider else None
         saved_x = self.settings.get("clock_stopwatch_overlay_offset_x")
         saved_y = self.settings.get("clock_stopwatch_overlay_offset_y")
@@ -1720,7 +1766,7 @@ class ClockOverlay:
         window.configure(bg=GOLD)
         label = tk.Label(
             window, text=self.texts()["adjust"], bg=HEADER, fg="#fff1c9", anchor="w",
-            padx=8, pady=4, cursor="fleur", font=("Noto Sans KR", 8, "bold"),
+            padx=8, pady=4, cursor="fleur", font=(current_font_family(), 8, "bold"),
         )
         label.pack(fill="both", expand=True, padx=1, pady=1)
         label.bind("<ButtonPress-1>", self.begin_stopwatch_overlay_drag)
@@ -1952,7 +1998,7 @@ class ClockOverlay:
         panel = tk.Frame(window, bg="#241b13", padx=9, pady=7)
         panel.pack(fill="both", expand=True, padx=1, pady=1)
         self.alarm_memo_label = tk.Label(panel, bg="#241b13", fg="#ffe09a", anchor="w",
-                                         font=("Noto Sans KR", 9, "bold"))
+                                         font=(current_font_family(), 9, "bold"))
         self.alarm_memo_label.pack(fill="x", pady=(0, 6))
         button_row = tk.Frame(panel, bg="#241b13")
         button_row.pack()
@@ -2040,7 +2086,8 @@ class ClockOverlay:
         if not rect:
             self.window.withdraw()
             return
-        self.window.update_idletasks()
+        if not self.window.winfo_viewable():
+            self.window.update_idletasks()
         left, top, right, bottom = rect
         width, height = self.window.winfo_reqwidth(), self.window.winfo_reqheight()
         saved_x = self.settings.get("clock_overlay_offset_x")
@@ -2162,7 +2209,7 @@ class ClockOverlay:
         window.configure(bg=GOLD)
         label = tk.Label(
             window, text=CLOCK_TEXTS[self.language()]["adjust"], bg=HEADER, fg="#fff1c9",
-            anchor="w", padx=8, pady=4, cursor="fleur", font=("Noto Sans KR", 8, "bold"),
+            anchor="w", padx=8, pady=4, cursor="fleur", font=(current_font_family(), 8, "bold"),
         )
         label.pack(fill="both", expand=True, padx=1, pady=1)
         label.bind("<ButtonPress-1>", self.begin_drag)

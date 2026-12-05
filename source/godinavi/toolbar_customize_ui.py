@@ -1,3 +1,5 @@
+from godinavi.ui_fonts import current_font_family
+from modal_window import bind_modal_drag
 import tkinter as tk
 
 from modal_window import activate_modal, bind_modal_escape
@@ -18,7 +20,7 @@ ROW_HEIGHT = 46
 ROW_STEP = 50
 ROW_AREA_WIDTH = 430
 
-TEXTS = {
+TEXTS = {'ZH': {'title': '自訂工具列', 'use': '開啟', 'apply': '套用', 'close': '關閉'},
     "KR": {"title": "툴바 커스터마이즈", "use": "사용", "apply": "적용", "close": "닫기"},
     "JP": {"title": "ツールバーカスタマイズ", "use": "使用", "apply": "適用", "close": "閉じる"},
     "EN": {"title": "Customize toolbar", "use": "Enabled", "apply": "Apply", "close": "Close"},
@@ -95,12 +97,10 @@ class ToolbarCustomizeUI:
         header = tk.Frame(body, bg=HEADER, height=50, cursor="fleur")
         header.pack(fill="x")
         header.pack_propagate(False)
-        title = tk.Label(header, text=text["title"], bg=HEADER, fg="#ffe09a", font=("Noto Sans KR", 13, "bold"), padx=14)
+        title = tk.Label(header, text=text["title"], bg=HEADER, fg="#ffe09a", font=(current_font_family(), 13, "bold"), padx=14)
         title.pack(side="left", fill="y")
-        for widget in (header, title):
-            widget.bind("<ButtonPress-1>", self._drag_start)
-            widget.bind("<B1-Motion>", self._drag_move)
-            widget.bind("<ButtonRelease-1>", self._drag_end)
+        bind_modal_drag(win, (header, title), self.client_rect_provider,
+                        on_start=self._drag_start, on_stop=self._drag_end)
 
         self.list_frame = tk.Frame(body, bg=BG, padx=14, pady=12)
         self.list_frame.pack(fill="both", expand=True)
@@ -142,14 +142,14 @@ class ToolbarCustomizeUI:
             self.row_widgets.append(line)
             self.row_frames[row["key"]] = line
             self.row_positions[row["key"]] = float(index * ROW_STEP)
-            tk.Checkbutton(line, text=text["use"], variable=row["enabled"], bg=FIELD, fg=TEXT, activebackground=FIELD, activeforeground=TEXT, selectcolor=PANEL, font=("Noto Sans KR", 9)).pack(side="left")
+            tk.Checkbutton(line, text=text["use"], variable=row["enabled"], bg=FIELD, fg=TEXT, activebackground=FIELD, activeforeground=TEXT, selectcolor=PANEL, font=(current_font_family(), 9)).pack(side="left")
             icon_label = tk.Label(line, bg=FIELD, width=32, height=32, bd=0, cursor="fleur")
             icon_label.pack(side="left", padx=(8, 10))
             photo = self._row_icon(row.get("icon_path"))
             if photo:
                 icon_label.configure(image=photo)
                 self.icon_images.append(photo)
-            name_label = tk.Label(line, text=row["label"], bg=FIELD, fg=TEXT, anchor="w", font=("Noto Sans KR", 10, "bold"), cursor="fleur")
+            name_label = tk.Label(line, text=row["label"], bg=FIELD, fg=TEXT, anchor="w", font=(current_font_family(), 10, "bold"), cursor="fleur")
             name_label.pack(side="left", fill="x", expand=True)
             grip = tk.Label(line, text="≡", bg=FIELD, fg=GOLD, font=("Arial", 17, "bold"), cursor="fleur", padx=8)
             grip.pack(side="right")
@@ -157,7 +157,7 @@ class ToolbarCustomizeUI:
                 widget.bind("<ButtonPress-1>", lambda event, i=index: self._row_drag_start(event, i))
 
     def _button(self, parent, label, command, primary=False, compact=False):
-        return tk.Button(parent, text=label, command=command, bg=GOLD if primary else HEADER, fg="#17130f" if primary else TEXT, activebackground="#e4c574", activeforeground="#17130f", relief="flat", bd=0, padx=9 if compact else 16, pady=4 if compact else 6, font=("Noto Sans KR", 9, "bold"), cursor="hand2")
+        return tk.Button(parent, text=label, command=command, bg=GOLD if primary else HEADER, fg="#17130f" if primary else TEXT, activebackground="#e4c574", activeforeground="#17130f", relief="flat", bd=0, padx=9 if compact else 16, pady=4 if compact else 6, font=(current_font_family(), 9, "bold"), cursor="hand2")
 
     def _row_icon(self, path):
         if not path:
@@ -278,7 +278,7 @@ class ToolbarCustomizeUI:
         tk.Label(card, image=photo if photo else "", bg=HEADER, width=32, height=32).pack(side="left")
         tk.Label(
             card, text=row["label"], bg=HEADER, fg="#fff1c9",
-            width=24, anchor="w", padx=10, font=("Noto Sans KR", 10, "bold"),
+            width=24, anchor="w", padx=10, font=(current_font_family(), 10, "bold"),
         ).pack(side="left")
         ghost.update_idletasks()
         self._move_drag_ghost(pointer_x, pointer_y)
@@ -331,13 +331,10 @@ class ToolbarCustomizeUI:
     def _drag_start(self, event):
         self.drag_origin = event.x_root - self.window.winfo_x(), event.y_root - self.window.winfo_y()
 
-    def _drag_move(self, event):
-        if not self.drag_origin:
-            return
-        self._place(event.x_root - self.drag_origin[0], event.y_root - self.drag_origin[1])
 
     def _drag_end(self, _event=None):
         self.drag_origin = None
+        self.current_position = self.window.winfo_x(), self.window.winfo_y()
         self._save_position()
 
     def _place(self, x, y):

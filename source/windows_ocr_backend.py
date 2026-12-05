@@ -11,7 +11,7 @@ from winrt.windows.storage.streams import DataWriter, InMemoryRandomAccessStream
 
 
 class WindowsOcrBackend:
-    LANGUAGE_TAGS = {"ko": "ko-KR", "ja": "ja-JP", "en": "en-US"}
+    LANGUAGE_TAGS = {'zh-TW': 'zh-TW', "ko": "ko-KR", "ja": "ja-JP", "en": "en-US"}
 
     def __init__(self):
         self.local = threading.local()

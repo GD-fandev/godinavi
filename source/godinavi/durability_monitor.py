@@ -1,3 +1,5 @@
+from functools import lru_cache
+from godinavi.ui_fonts import current_font_family
 from auto_ui.mode import legacy_enabled
 from auto_ui.region_display import exclude_from_capture
 from auto_ui.service import service as auto_regions
@@ -8,6 +10,7 @@ import re
 import sys
 import threading
 import time
+from modal_window import bind_modal_drag
 import tkinter as tk
 from ctypes import wintypes
 from pathlib import Path
@@ -49,7 +52,38 @@ user32.GetWindow.argtypes = [wintypes.HWND, wintypes.UINT]
 user32.GetWindow.restype = wintypes.HWND
 
 
-TEXTS = {
+TEXTS = {'ZH': {'title': '耐久度監控',
+     'weapon': '武器',
+     'armor': '盔甲',
+     'shield': '盾牌',
+     'enabled': '使用',
+     'threshold': '低於此值時提醒',
+     'preview': '偵測值',
+     'unknown': 'XX',
+     'save': '儲存並關閉',
+     'move': '移動',
+     'check_equipment': '請檢查\n裝備！',
+     'help_show': '顯示說明',
+     'help_hide': '隱藏說明',
+     'help_text': '請依上圖，將各色方框對準裝備耐久度數字。\n'
+                  '紅色為武器、黃色為盔甲、藍色為盾牌。\n'
+                  '\n'
+                  '提醒門檻請設為最大耐久度的 10% 以上。\n'
+                  '低於 10% 時，遊戲的耐久度顯示會改變，數字將消失。數字消失後，GodiNavi 就無法辨識，因此請在此之前發出提醒。\n'
+                  '\n'
+                  '範例：最大耐久度為 1,000 時，提醒門檻請設為高於 100。\n'
+                  '\n'
+                  '本功能依畫面上的數字提供輔助提醒，也請直接確認裝備狀態。',
+     'warning1': '請將門檻設為裝備最大耐久度的 10% 以上。',
+     'warning2': '請勿完全依賴本工具！',
+     'preset_save': '儲存',
+     'preset_names': '名稱',
+     'preset_name_title': '預設組名稱',
+     'preset_name_save': '儲存',
+     'preset_name_close': '關閉',
+     'preset_name_limit': '最多 6 個英文字元或 4 個其他字元。',
+     'warning_sound': '音效',
+     'hint': '拖曳彩色方框與警告圖示可移動位置，拖曳右下角可調整大小。'},
     "KR": {
         "title": "내구도 감시 설정", "weapon": "무기", "armor": "갑옷", "shield": "방패",
         "enabled": "사용", "threshold": "경고 기준", "preview": "현재 인식",
@@ -176,7 +210,10 @@ def recognized_integer(text: str) -> int | None:
         return None
 
 
-def ui_font(size: int):
+def ui_font(size: int, language="KR"):
+    if language == "ZH":
+        from .map_annotations import label_font
+        return label_font(size, "zh-TW", 400)
     for name in ("malgun.ttf", "malgunbd.ttf", "arial.ttf"):
         try:
             return ImageFont.truetype(name, size)
@@ -244,7 +281,7 @@ class EditableRegion:
         self.last_draw_size = size
         self.canvas.delete("guide")
         self.canvas.create_rectangle(0, 0, width, self.HEADER_HEIGHT, fill=self.color, outline=self.color, tags="guide")
-        self.canvas.create_text(8, self.HEADER_HEIGHT // 2, text="🔒" if self.read_only else f"⠿  {self.label()}", fill="#fff1c9", anchor="w", font=("Noto Sans KR", 9, "bold"), tags="guide")
+        self.canvas.create_text(8, self.HEADER_HEIGHT // 2, text="🔒" if self.read_only else f"⠿  {self.label()}", fill="#fff1c9", anchor="w", font=(current_font_family(), 9, "bold"), tags="guide")
         if self.action:
             self.canvas.create_rectangle(width - 28, 2, width - 2, self.HEADER_HEIGHT - 2, fill="#2a2118", outline="#fff1c9", tags="guide")
             self.canvas.create_text(width - 15, self.HEADER_HEIGHT // 2, text=self.action_label, fill="#fff1c9", font=("Segoe UI Symbol", 11, "bold"), tags="guide")
@@ -324,6 +361,28 @@ class EditableRegion:
     def destroy(self):
         self.window.destroy()
 
+
+
+
+@lru_cache(maxsize=128)
+def warning_text_font(language, text, icon_height, max_text_width, max_text_height):
+    """Keep fitted fonts across warning flashes; fitting TC can load many sizes."""
+    draw = ImageDraw.Draw(Image.new("L", (1, 1)))
+    font = ImageFont.load_default()
+    for size in range(max(12, int(icon_height * 0.38)), 5, -1):
+        try:
+            if language == "ZH":
+                from .map_annotations import label_font
+                candidate = label_font(size, "zh-TW", 700)
+            else:
+                candidate = ImageFont.truetype("segoeuib.ttf", size)
+        except OSError:
+            break
+        box = draw.multiline_textbbox((0, 0), text, font=candidate, spacing=0, align="center")
+        if box[2] - box[0] <= max_text_width and box[3] - box[1] <= max_text_height:
+            font = candidate
+            break
+    return font
 
 class DurabilityMonitor:
     def __init__(self, master, config, save_callback, target_provider, capture_provider, language="KR"):
@@ -550,7 +609,7 @@ class DurabilityMonitor:
     def _part_bbox(self, part, rect):
         if not legacy_enabled(self.config):
             hwnd, _ = self._client_rect()
-            layout = auto_regions.snapshot(hwnd, rect)
+            layout = auto_regions.request_snapshot(hwnd, rect)
             if not layout.boxes:
                 return None
             from auto_ui.service import durability_box
@@ -623,7 +682,7 @@ class DurabilityMonitor:
         panel.pack(fill="both", expand=True, padx=2, pady=2)
         header = tk.Frame(panel, bg=PANEL)
         header.pack(fill="x", pady=(0, 8))
-        title_label = tk.Label(header, text=texts["title"], bg=PANEL, fg=GOLD, font=("Noto Sans KR", 12, "bold"), anchor="w", padx=12, pady=8)
+        title_label = tk.Label(header, text=texts["title"], bg=PANEL, fg=GOLD, font=(current_font_family(), 12, "bold"), anchor="w", padx=12, pady=8)
         title_label.pack(side="left", fill="x", expand=True)
         sound_controls = tk.Frame(header, bg=PANEL)
         sound_controls.pack(side="right", padx=(4, 8))
@@ -646,11 +705,6 @@ class DurabilityMonitor:
         def begin_dialog_drag(event):
             self.dialog_dragging = True
             drag_origin["value"] = (event.x_root, event.y_root, win.winfo_x(), win.winfo_y())
-        def dialog_drag(event):
-            if not drag_origin["value"]:
-                return
-            sx, sy, wx, wy = drag_origin["value"]
-            win.geometry(f"+{wx + event.x_root - sx}+{wy + event.y_root - sy}")
         def end_dialog_drag(_event):
             drag_origin["value"] = None
             self.dialog_dragging = False
@@ -659,20 +713,18 @@ class DurabilityMonitor:
                 self.dialog_offset = (win.winfo_x() - current[0], win.winfo_y() - current[1])
         for drag_widget in (header, title_label):
             drag_widget.configure(cursor="fleur")
-            drag_widget.bind("<ButtonPress-1>", begin_dialog_drag)
-            drag_widget.bind("<B1-Motion>", dialog_drag)
-            drag_widget.bind("<ButtonRelease-1>", end_dialog_drag)
+        bind_modal_drag(win, (header, title_label), on_start=begin_dialog_drag, on_stop=end_dialog_drag)
         grid = tk.Frame(panel, bg=BG)
         grid.pack(fill="x")
         for column, label in enumerate((texts["enabled"], "", texts["threshold"], texts["preview"])):
-            tk.Label(grid, text=label, bg=BG, fg=MUTED, font=("Noto Sans KR", 9)).grid(row=0, column=column, padx=6, pady=3)
+            tk.Label(grid, text=label, bg=BG, fg=MUTED, font=(current_font_family(), 9)).grid(row=0, column=column, padx=6, pady=3)
         for row, part in enumerate(PARTS, 1):
             values = self.config["parts"][part]
             enabled = tk.BooleanVar(value=bool(values.get("enabled", False)))
             threshold = tk.StringVar(value=str(max(0, int(values.get("threshold", 20)))))
             self.enabled_vars[part], self.threshold_vars[part] = enabled, threshold
             tk.Checkbutton(grid, variable=enabled, bg=BG, activebackground=BG, selectcolor=PANEL, fg=TEXT).grid(row=row, column=0, padx=6)
-            tk.Label(grid, text=texts[part], bg=BG, fg=PART_COLORS[part], font=("Noto Sans KR", 10, "bold"), width=8, anchor="w").grid(row=row, column=1, padx=6, pady=5)
+            tk.Label(grid, text=texts[part], bg=BG, fg=PART_COLORS[part], font=(current_font_family(), 10, "bold"), width=8, anchor="w").grid(row=row, column=1, padx=6, pady=5)
             tk.Entry(grid, textvariable=threshold, width=8, justify="center", bg=PANEL, fg=TEXT, insertbackground=TEXT, relief="solid", bd=1).grid(row=row, column=2, padx=6)
             preview = tk.Label(grid, text=texts["unknown"], bg=PANEL, fg=TEXT, width=10, pady=4)
             preview.grid(row=row, column=3, padx=6)
@@ -687,7 +739,7 @@ class DurabilityMonitor:
             button = tk.Button(
                 preset_left, command=lambda current=index: self.select_preset(current),
                 activebackground=GOLD, activeforeground=BG, relief="flat", bd=0,
-                padx=10, pady=6, cursor="hand2", font=("Noto Sans KR", 9, "bold"),
+                padx=10, pady=6, cursor="hand2", font=(current_font_family(), 9, "bold"),
             )
             button.pack(side="left", padx=(0, 4))
             self.preset_buttons.append(button)
@@ -731,7 +783,7 @@ class DurabilityMonitor:
                 pass
         tk.Label(
             help_content, text=texts["help_text"], bg=PANEL, fg=TEXT,
-            wraplength=500, justify="left", anchor="w", font=("Noto Sans KR", 9),
+            wraplength=500, justify="left", anchor="w", font=(current_font_family(), 9),
         ).pack(fill="x")
         help_open = {"value": False}
         collapsed_size = {"width": None, "height": None}
@@ -788,7 +840,7 @@ class DurabilityMonitor:
 
         win.after(120, animate_help_ping)
         tk.Label(panel, text=texts["warning1"], bg=BG, fg="#ffcf66", wraplength=520, justify="left", anchor="w").pack(fill="x", pady=2)
-        tk.Label(panel, text=texts["warning2"], bg=BG, fg="#ff7777", font=("Noto Sans KR", 10, "bold"), anchor="w").pack(fill="x", pady=(2, 10))
+        tk.Label(panel, text=texts["warning2"], bg=BG, fg="#ff7777", font=(current_font_family(), 10, "bold"), anchor="w").pack(fill="x", pady=(2, 10))
         tk.Button(panel, text=texts["save"], command=self.close_settings, bg=PANEL_HOVER, fg=TEXT, activebackground=GOLD, relief="flat", bd=0, pady=7).pack(fill="x")
         win.update_idletasks()
         width, height = max(560, win.winfo_reqwidth()), win.winfo_reqheight()
@@ -829,7 +881,7 @@ class DurabilityMonitor:
         panel.pack(fill="both", expand=True, padx=2, pady=2)
         tk.Label(
             panel, text=texts["preset_name_title"], bg=PANEL, fg=GOLD,
-            font=("Noto Sans KR", 11, "bold"), anchor="w", padx=12, pady=8,
+            font=(current_font_family(), 11, "bold"), anchor="w", padx=12, pady=8,
         ).pack(fill="x", pady=(0, 10))
         variables = []
         form = tk.Frame(panel, bg=BG)
@@ -1091,7 +1143,7 @@ class DurabilityMonitor:
     def _begin_ocr(self, rect):
         images = {}
         hwnd, _ = self._client_rect()
-        layout = auto_regions.snapshot(hwnd, rect) if not legacy_enabled(self.config) else None
+        layout = auto_regions.request_snapshot(hwnd, rect) if not legacy_enabled(self.config) else None
         if layout is not None and not layout.boxes:
             return
         client_left, client_top, client_right, client_bottom = rect
@@ -1106,7 +1158,7 @@ class DurabilityMonitor:
         if not self._target_or_owned_overlay_is_foreground(hwnd):
             return
         client_capture = client_capture.convert("RGB")
-        if layout and layout.supported and auto_regions.snapshot(hwnd, rect) != layout:
+        if layout and layout.supported and auto_regions.request_snapshot(hwnd, rect) != layout:
             return
         for part in PARTS:
             enabled = self.config["parts"][part].get("enabled", False) or self.editing
@@ -1249,7 +1301,7 @@ class DurabilityMonitor:
         font_size = max(8, min(26, round(min(icon_right-icon_x, icon_bottom-icon_y) * 0.09)))
         max_panel_width = max(1, icon_right - icon_x - 8)
         while font_size > 7:
-            font = ui_font(font_size)
+            font = ui_font(font_size, self.language)
             texts = [
                 f"{TEXTS[self.language][part]} : {'XX' if preview else self.last_values[part] if self.last_values[part] is not None else 'XX'}"
                 for part in display_parts
@@ -1259,7 +1311,7 @@ class DurabilityMonitor:
             if max(widths, default=0) + padding * 2 <= max_panel_width:
                 break
             font_size -= 1
-        font = ui_font(font_size)
+        font = ui_font(font_size, self.language)
         padding = max(4, font_size // 2)
         line_gap = max(2, font_size // 5)
         draw = ImageDraw.Draw(canvas)
@@ -1299,16 +1351,7 @@ class DurabilityMonitor:
         draw = ImageDraw.Draw(canvas)
         max_text_width = max(1, int(icon.width * 0.8))
         max_text_height = max(1, int(icon.height * 0.55))
-        font = ImageFont.load_default()
-        for size in range(max(12, int(icon.height * 0.38)), 5, -1):
-            try:
-                candidate = ImageFont.truetype("segoeuib.ttf", size)
-            except OSError:
-                break
-            box = draw.multiline_textbbox((0, 0), text, font=candidate, spacing=0, align="center")
-            if box[2] - box[0] <= max_text_width and box[3] - box[1] <= max_text_height:
-                font = candidate
-                break
+        font = warning_text_font(self.language, text, icon.height, max_text_width, max_text_height)
         box = draw.multiline_textbbox((0, 0), text, font=font, spacing=0, align="center")
         x = (width - (box[2] - box[0])) / 2 - box[0]
         y = (height - (box[3] - box[1])) / 2 - box[1]
@@ -1360,7 +1403,7 @@ class DurabilityMonitor:
         self.warning_window.geometry(f"{width}x{height}+{left}+{top}")
         self.warning_flash_phase = int(now / WARNING_FLASH_INTERVAL_SECONDS) % 2
         image_key = (
-            width, height, self.config.get("warning_orientation"), tuple(sorted(low_parts)),
+            width, height, self.language, self.config.get("warning_orientation"), tuple(sorted(low_parts)),
             tuple((part, self.last_values[part]) for part in PARTS),
             self.warning_flash_phase,
         )
@@ -1390,7 +1433,7 @@ class DurabilityMonitor:
             if self.ocr_future and self.ocr_future.done():
                 try:
                     context = getattr(self.ocr_future, "capture_context", None)
-                    current_layout = auto_regions.snapshot(hwnd, rect) if not legacy_enabled(self.config) else None
+                    current_layout = auto_regions.request_snapshot(hwnd, rect) if not legacy_enabled(self.config) else None
                     if (not getattr(self.ocr_future, "discard_on_focus_change", False)
                             and (context is None or context == (hwnd, tuple(rect), current_layout))):
                         self._accept_results(self.ocr_future.result(), now)

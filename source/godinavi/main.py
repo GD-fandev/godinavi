@@ -1,8 +1,10 @@
+from godinavi.ui_fonts import current_font_family
 from auto_ui.mode import legacy_enabled
 from auto_ui.service import service as auto_regions
 import ctypes
 import json
 import secrets
+from modal_window import bind_modal_drag
 import tkinter as tk
 from ctypes import wintypes
 from pathlib import Path
@@ -63,7 +65,55 @@ def default_dock_offset(client_width: int, client_height: int, bar_width: int, b
         max(0, client_height - bar_height - margin),
     )
 
-DOCK_TEXTS = {
+DOCK_TEXTS = {'ZH': {'buff_manual_settings': '手動啟動模式按鍵設定',
+     'buff_manual': '手動啟動模式',
+     'in_use': '開啟',
+     'not_in_use': '關閉',
+     'map': '地圖',
+     'map_adjust': '調整地圖位置／大小',
+     'ocr_edit': '編輯 OCR 範圍',
+     'world_map': '開啟世界地圖（F10）',
+     'map_boundary_on': '邊界鎖定：開啟',
+     'map_boundary_off': '邊界鎖定：關閉',
+     'pk_alert_on': 'PK 區域提醒：開啟',
+     'pk_alert_off': 'PK 區域提醒：關閉',
+     'maze_mode_on': '迷宮地圖模式：開啟',
+     'maze_mode_off': '迷宮地圖模式：關閉',
+     'portal': '傳送',
+     'portal_edit': '編輯傳送地點',
+     'preset': '切換預設組',
+     'portal_bar': '傳送列',
+     'buff': '增益效果計時器',
+     'buff_region': '編輯增益辨識範圍',
+     'buff_toggle': '顯示／隱藏計時器',
+     'buff_size': '調整增益視窗',
+     'durability': '耐久度監控',
+     'durability_settings': '耐久度設定',
+     'durability_toggle': '耐久度監控',
+     'alchemy': '冒險手冊',
+     'alchemy_open': '鍊金術計算器',
+     'monster_dictionary': '怪物圖鑑',
+     'armor_catalog': '裝備圖鑑',
+     'tutorial': 'GodiNavi 教學',
+     'party': '隊伍房間',
+     'party_create': '建立隊伍房間',
+     'party_join': '加入隊伍房間',
+     'party_leave': '離開隊伍房間',
+     'party_settings': '隊伍房間總覽',
+     'party_buff_adjust': '調整隊伍增益視窗',
+     'party_personal_timer': '個人增益計時器',
+     'settings': '設定',
+     'button_ui': '按鈕介面設定',
+     'toolbar_customize': '自訂工具列',
+     'orientation': '切換橫向／直向',
+     'quit': '結束',
+     'map_update': '地圖資料更新',
+     'map_update_available': '有可用的地圖更新 ↓',
+     'app_update': 'GodiNavi 更新',
+     'app_update_available': '有可用的 GodiNavi 更新 ↓',
+     'version_check': '檢查版本',
+     'version_title': '版本資訊',
+     'close': '關閉'},
     "KR": {
         "buff_manual_settings": "수동시작모드 키설정",
         "buff_manual": "수동시작모드", "in_use": "사용중", "not_in_use": "미사용중",
@@ -108,7 +158,12 @@ DOCK_TEXTS = {
     },
 }
 
-SYSTEM_TEXTS = {
+SYSTEM_TEXTS = {'ZH': {'exit': '結束',
+     'map_version': '地圖版本：{version}',
+     'client_version': '程式版本：{version}',
+     'missing_title': 'Godius 連線',
+     'missing_message': '找不到 Godius 視窗。',
+     'already_running': 'GodiNavi 已在執行中。'},
     "KR": {
         "exit": "종료",
         "map_version": "지도 버전: {version}",
@@ -135,7 +190,7 @@ SYSTEM_TEXTS = {
     },
 }
 
-VERSION_COMPONENT_LABELS = {
+VERSION_COMPONENT_LABELS = {'ZH': {'client': '程式', 'snapshot': '版本快照', 'maps': '地圖', 'monsters': '怪物', 'equipment': '裝備', 'ocr_models': 'OCR 模型', 'ui_assets': '介面資源', 'audio_assets': '音效'},
     "KR": {"client": "클라이언트", "snapshot": "구성 스냅샷", "maps": "지도", "monsters": "몬스터", "equipment": "장비 도감", "ocr_models": "OCR 모델", "ui_assets": "UI 리소스", "audio_assets": "오디오"},
     "JP": {"client": "クライアント", "snapshot": "構成スナップショット", "maps": "マップ", "monsters": "モンスター", "equipment": "装備図鑑", "ocr_models": "OCRモデル", "ui_assets": "UIリソース", "audio_assets": "オーディオ"},
     "EN": {"client": "Client", "snapshot": "Snapshot", "maps": "Maps", "monsters": "Monsters", "equipment": "Equipment", "ocr_models": "OCR models", "ui_assets": "UI assets", "audio_assets": "Audio"},
@@ -460,37 +515,26 @@ class PrototypeApp:
         header.pack(fill="x", pady=(0, 12))
         title = tk.Label(
             header, text=texts["missing_title"], bg="#5a4932", fg="#ffe09a",
-            anchor="w", padx=12, pady=9, font=("Noto Sans KR", 13, "bold"),
+            anchor="w", padx=12, pady=9, font=(current_font_family(), 13, "bold"),
         )
         title.pack(fill="x")
         message = tk.Label(
             frame, text=texts["missing_message"], bg="#17130f", fg="#f1e5c7",
             anchor="center", justify="center", padx=24, pady=22,
-            font=("Noto Sans KR", 11),
+            font=(current_font_family(), 11),
         )
         message.pack(fill="both", expand=True)
         exit_button = tk.Button(
             frame, text=texts["exit"], command=self.shutdown, relief="flat",
             bg="#6b5537", fg="#fff1c9", activebackground="#806846",
-            activeforeground="#ffffff", pady=8, font=("Noto Sans KR", 10, "bold"),
+            activeforeground="#ffffff", pady=8, font=(current_font_family(), 10, "bold"),
         )
         exit_button.pack(fill="x")
         self.missing_client_labels = {"title": title, "message": message, "exit": exit_button}
 
-        def start_drag(event):
-            self.missing_client_drag_origin = (
-                event.x_root, event.y_root, win.winfo_x(), win.winfo_y()
-            )
 
-        def drag(event):
-            if not self.missing_client_drag_origin:
-                return
-            sx, sy, wx, wy = self.missing_client_drag_origin
-            win.geometry(f"+{wx + event.x_root - sx}+{wy + event.y_root - sy}")
 
-        for widget in (header, title):
-            widget.bind("<ButtonPress-1>", start_drag)
-            widget.bind("<B1-Motion>", drag)
+        bind_modal_drag(win, (header, title))
         win.update_idletasks()
         width = max(420, win.winfo_reqwidth())
         height = max(210, win.winfo_reqheight())
@@ -630,13 +674,13 @@ class PrototypeApp:
         visible = self.map_engine.toggle_minimap()
         detecting = visible and not self.map_engine.active_map
         if detecting:
-            text = {
+            text = {'ZH': '小地圖已開啟 · 正在辨識地圖…',
                 "KR": "미니맵 ON · 지도 인식 중…",
                 "JP": "ミニマップ ON・マップ認識中…",
                 "EN": "Minimap ON · Detecting map…",
             }[self.map_engine.ui_language]
         else:
-            text = {
+            text = {'ZH': '小地圖已開啟' if visible else '小地圖已關閉',
                 "KR": "미니맵 ON" if visible else "미니맵 OFF",
                 "JP": "ミニマップ ON" if visible else "ミニマップ OFF",
                 "EN": "Minimap ON" if visible else "Minimap OFF",
@@ -651,7 +695,7 @@ class PrototypeApp:
         if not self.map_engine:
             return
         enabled = self.map_engine.toggle_labyrinth_map_mode()
-        text = {
+        text = {'ZH': f"迷宮地圖模式 {'開啟' if enabled else '關閉'}",
             "KR": f"미궁 지도 모드 {'ON' if enabled else 'OFF'}",
             "JP": f"迷宮マップモード {'ON' if enabled else 'OFF'}",
             "EN": f"Labyrinth Map Mode {'ON' if enabled else 'OFF'}",
@@ -726,12 +770,13 @@ class PrototypeApp:
         if self.map_engine:
             index = self.map_engine.cycle_favorite_preset()
             numeral = ("I", "II", "III", "IV")[index]
-            self.message(f"포탈 프리셋 {numeral}")
+            self.message(self.map_engine.favorite_text("preset") + f" {numeral}")
 
     def cycle_language(self):
         if not self.map_engine:
             return
         self.map_engine.cycle_locale()
+        apply_tk_default_fonts(self.root, self.map_engine.ui_language)
         self.map_controls.language_changed()
         if self.buff_timer:
             self.buff_timer.set_ui_language(self.map_engine.ui_language)
@@ -742,15 +787,15 @@ class PrototypeApp:
             self.dock.set_items(self.items)
         self.party_ui.refresh_language()
         self._restart_tray_icon()
-        language_name = {"KR": "한국어", "JP": "日本語", "EN": "English"}[self.map_engine.ui_language]
-        self.message(f"언어: {language_name}")
+        language_name = {'ZH': '繁體中文', "KR": "한국어", "JP": "日本語", "EN": "English"}[self.map_engine.ui_language]
+        self.message({"ZH": "語言", "JP": "言語", "EN": "Language", "KR": "언어"}[self.map_engine.ui_language] + f": {language_name}")
 
     def auto_region_label(self):
         language = self.map_engine.ui_language
-        title = {"KR": "수동 OCR 영역 지정", "JP": "手動OCR領域指定", "EN": "Manual OCR regions"}[language]
+        title = {'ZH': '手動 OCR 範圍', "KR": "수동 OCR 영역 지정", "JP": "手動OCR領域指定", "EN": "Manual OCR regions"}[language]
         enabled = legacy_enabled(self.map_engine.config)
-        return title + ({"KR": " : 켜짐", "JP": " : オン", "EN": " : on"}[language] if enabled else
-                        {"KR": " : 꺼짐", "JP": " : オフ", "EN": " : off"}[language])
+        return title + ({'ZH': '：開啟', "KR": " : 켜짐", "JP": " : オン", "EN": " : on"}[language] if enabled else
+                        {'ZH': '：關閉', "KR": " : 꺼짐", "JP": " : オフ", "EN": " : off"}[language])
 
     def toggle_auto_regions(self):
         enabled = not legacy_enabled(self.map_engine.config)
@@ -776,7 +821,7 @@ class PrototypeApp:
         self.message(self.auto_region_label())
 
     def current_language_name(self):
-        return "🌐 LANGUAGE"
+        return "🌐 語言" if self.map_engine and self.map_engine.ui_language == "ZH" else "🌐 LANGUAGE"
 
     def shutdown(self):
         if hasattr(self, "map_controls"):

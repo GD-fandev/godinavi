@@ -120,7 +120,8 @@ def client_screen_rect(hwnd):
 
 
 def native_window_handle(window):
-    window.update_idletasks()
+    if not window.winfo_ismapped():
+        window.update_idletasks()
     return user32.GetAncestor(window.winfo_id(), GA_ROOT) or window.winfo_id()
 
 
@@ -157,7 +158,8 @@ def mouse_buttons_down() -> bool:
 
 def attach_above(window, owner_hwnd, x: int | None = None, y: int | None = None):
     was_viewable = bool(window.winfo_viewable())
-    window.update_idletasks()
+    if not was_viewable:
+        window.update_idletasks()
     hwnd = user32.GetAncestor(window.winfo_id(), GA_ROOT) or window.winfo_id()
     previous_owner = getattr(window, "_attached_owner_hwnd", None)
     owner_changed = previous_owner != owner_hwnd
@@ -195,6 +197,16 @@ def attach_above(window, owner_hwnd, x: int | None = None, y: int | None = None)
         return
     user32.ShowWindow(hwnd, SW_SHOWNOACTIVATE)
     user32.SetWindowPos(hwnd, HWND_TOP, int(x), int(y), 0, 0, flags)
+
+
+def move_modal(window, x, y):
+    """Move a mapped dialog without flushing Tk idle work or changing focus."""
+    hwnd = user32.GetAncestor(window.winfo_id(), GA_ROOT) or window.winfo_id()
+    if not user32.SetWindowPos(
+        hwnd, HWND_TOP, round(x), round(y), 0, 0,
+        SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOZORDER,
+    ):
+        window.geometry(f"+{round(x)}+{round(y)}")
 
 
 def move_attached(window, x: int | None = None, y: int | None = None):

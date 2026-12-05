@@ -1,3 +1,4 @@
+from godinavi.ui_fonts import current_font_family
 from auto_ui.mode import legacy_enabled
 from auto_ui.region_display import exclude_from_capture
 from auto_ui.service import service as auto_regions
@@ -620,14 +621,14 @@ class BuffTimerApp:
         return self.create_box_window("#ff3030", 0.45)
 
     def calibration_guide_text(self):
-        return {
+        return {'ZH': '請將整個增益效果欄位放入紅框。\n可使用方向鍵精確移動。\n使用上方的 −／+ 按鈕或數字鍵盤 −／+ 調整大小。\n從左下角主圖示調整增益視窗的位置與大小。',
             "KR": "빨간 박스 안에 버프 슬롯 전체가 들어오도록 맞춰주세요.\n정밀하게 이동하려면 화살표 이동키로 조정해주세요.\n위 − / + 버튼이나 넘패드 − / +로 크기를 조절할 수 있습니다.\n버프 창의 위치·크기는 좌측 하단 메인 아이콘에서 조절할 수 있습니다.",
             "JP": "赤い枠の中にバフスロット全体が入るように合わせてください。\n細かく移動するには矢印キーで調整してください。\n上の－／＋ボタンまたはテンキーの－／＋でサイズを調整できます。\nバフ画面の位置・サイズは左下のメインアイコンから調整できます。",
             "EN": "Fit the entire buff slot inside the red box.\nFor precise movement, adjust it with the arrow keys.\nResize it with the − / + buttons above or Numpad − / +.\nAdjust the buff window position and size from the main icon at the bottom left.",
         }.get(self.config.get("ui_language", "KR"), "빨간 박스를 예시 이미지처럼 맞춰주세요.")
 
     def calibration_example_text(self, correct=True):
-        texts = {
+        texts = {'ZH': ('✓ 正確範例', '✕ 錯誤範例'),
             "KR": ("✓ 올바른 예시", "✕ 잘못된 예시"),
             "JP": ("✓ 正しい例", "✕ 間違った例"),
             "EN": ("✓ Correct example", "✕ Incorrect examples"),
@@ -635,12 +636,12 @@ class BuffTimerApp:
         return texts.get(self.config.get("ui_language", "KR"), texts["KR"])[0 if correct else 1]
 
     def calibration_confirm_text(self):
-        return {"KR": "확정 및 닫기", "JP": "確定して閉じる", "EN": "Confirm and close"}.get(
+        return {'ZH': '確認並關閉', "KR": "확정 및 닫기", "JP": "確定して閉じる", "EN": "Confirm and close"}.get(
             self.config.get("ui_language", "KR"), "확정 및 닫기"
         )
 
     def calibration_image_overlay_texts(self):
-        texts = {
+        texts = {'ZH': ('※ 範例', '※ 即時放大', '請對照左側範例圖片設定。'),
             "KR": ("※ 예시 이미지", "※실시간 확대", "왼쪽의 예시 이미지와 일치시켜주세요."),
             "JP": ("※ 見本画像", "※リアルタイム拡大", "左の見本画像に合わせてください。"),
             "EN": ("※ EXAMPLE", "※LIVE ZOOM", "Match the example image on the left."),
@@ -651,7 +652,7 @@ class BuffTimerApp:
         size = max(8, int(size))
         language = str(self.config.get("ui_language", "KR")).upper()
         cache_key = (language, size)
-        font_name = {
+        font_name = {'ZH': 'notosanstc-variablefont_wght.ttf',
             "KR": "notosanskr-variablefont_wght.ttf",
             "JP": "notosansjp-variablefont_wght.ttf",
             "EN": "notosans-variablefont_wdth,wght.ttf",
@@ -748,7 +749,7 @@ class BuffTimerApp:
         image_label = None
         correct_title = tk.Label(
             panel, text=self.calibration_example_text(True), bg="#2a2118", fg="#83d68a",
-            anchor="w", font=("Noto Sans KR", 9, "bold"),
+            anchor="w", font=(current_font_family(), 9, "bold"),
         )
         correct_title.pack(fill="x", padx=12, pady=(10, 4))
         self.calibration_correct_title = correct_title
@@ -764,19 +765,19 @@ class BuffTimerApp:
         magnifier_holder.pack_propagate(False)
         self.calibration_magnifier_label = tk.Label(
             magnifier_holder,
-            text="Live",
+            text="即時畫面" if self.config.get("ui_language") == "ZH" else "Live",
             bg="#17130f",
             fg="#fff1c9",
             bd=0,
             highlightthickness=2,
             highlightbackground="#d8b15a",
-            font=("Noto Sans KR", 9, "bold"),
+            font=(current_font_family(), 9, "bold"),
         )
         self.calibration_magnifier_label.pack(fill="both", expand=True)
 
         wrong_title = tk.Label(
             panel, text=self.calibration_example_text(False), bg="#2a2118", fg="#ff7770",
-            anchor="w", font=("Noto Sans KR", 9, "bold"),
+            anchor="w", font=(current_font_family(), 9, "bold"),
         )
         wrong_title.pack(fill="x", padx=12, pady=(0, 4))
         self.calibration_wrong_title = wrong_title
@@ -803,7 +804,7 @@ class BuffTimerApp:
             button = tk.Button(
                 controls, text=symbol, command=lambda amount=delta: self.resize_detect_region(amount),
                 bg="#5a4932", fg="#fff1c9", activebackground="#806846", activeforeground="#ffffff",
-                relief="flat", bd=0, cursor="hand2", font=("Noto Sans KR", 12, "bold"),
+                relief="flat", bd=0, cursor="hand2", font=(current_font_family(), 12, "bold"),
             )
             button.pack(side="left", fill="x", expand=True, padx=(0, 4) if delta < 0 else (4, 0), ipady=0)
 
@@ -816,13 +817,13 @@ class BuffTimerApp:
             anchor="w",
             padx=12,
             pady=9,
-            font=("Noto Sans KR", 9),
+            font=(current_font_family(), 9),
         )
         self.calibration_guide_text_label.pack(fill="x", padx=2, pady=(0, 3))
         self.calibration_guide_confirm_button = tk.Button(
             panel, text=self.calibration_confirm_text(), command=self.confirm_calibration,
             bg="#5a4932", fg="#fff1c9", activebackground="#756044", activeforeground="#ffffff",
-            relief="flat", bd=0, cursor="hand2", font=("Noto Sans KR", 9, "bold"),
+            relief="flat", bd=0, cursor="hand2", font=(current_font_family(), 9, "bold"),
         )
         self.calibration_guide_confirm_button.pack(fill="x", padx=10, pady=(0, 10), ipady=5)
         drag_widgets = [
@@ -914,14 +915,14 @@ class BuffTimerApp:
         attach_above(win, self.target_hwnd, x, y)
 
     def resize_instruction(self):
-        return {
+        return {'ZH': '滑鼠滾輪：調整大小\n拖曳：移動',
             "KR": "마우스 휠 : 크기조절\n드래그 : 이동",
             "JP": "マウスホイール：サイズ調整\nドラッグ：移動",
             "EN": "Mouse wheel: Resize\nDrag: Move",
         }.get(self.config.get("ui_language", "KR"), "마우스 휠 : 크기조절\n드래그 : 이동")
 
     def resize_edit_text(self):
-        return {
+        return {'ZH': '移動：拖曳\n大小：滾輪',
             "KR": "이동 : 드래그\n크기 : 휠",
             "JP": "移動：ドラッグ\nサイズ：ホイール",
             "EN": "Move: Drag\nSize: Wheel",
@@ -965,7 +966,7 @@ class BuffTimerApp:
         self.resize_tooltip.configure(bg="#d8b15a")
         self.resize_tooltip_label = tk.Label(
             self.resize_tooltip, text=self.resize_instruction(), bg="#2a2118", fg="#fff1c9",
-            padx=10, pady=7, justify="left", font=("Noto Sans KR", 9),
+            padx=10, pady=7, justify="left", font=(current_font_family(), 9),
         )
         self.resize_tooltip_label.pack(padx=1, pady=1)
         self.resize_tooltip.withdraw()
@@ -1143,7 +1144,7 @@ class BuffTimerApp:
         self.debug_capture_label.pack(padx=8, pady=(8, 4))
         self.debug_capture_save_button = tk.Button(
             win,
-            text="현재 캡처 저장",
+            text="儲存目前擷取畫面" if self.config.get("ui_language") == "ZH" else "현재 캡처 저장",
             command=self.save_debug_capture,
             state="disabled",
             bg="#2b2b2b",
@@ -1162,12 +1163,12 @@ class BuffTimerApp:
             fg="#8fd694",
             justify="left",
             anchor="w",
-            font=("Malgun Gothic", 9),
+            font=(current_font_family(), 9),
         )
         self.debug_capture_save_status.pack(fill="x", padx=8, pady=(0, 4))
         self.debug_capture_text = tk.Label(
             win,
-            text="Waiting for capture...",
+            text="等待擷取畫面…" if self.config.get("ui_language") == "ZH" else "Waiting for capture...",
             bg="#111111",
             fg="#ffe066",
             justify="left",
@@ -1241,15 +1242,15 @@ class BuffTimerApp:
         title_area.pack(side="left", fill="x", expand=True)
         tk.Label(
             title_area,
-            text="Crystal Buff Timer",
+            text="結晶增益計時器" if self.config.get("ui_language") == "ZH" else "Crystal Buff Timer",
             fg="#214252",
             bg="#eff8fb",
-            font=("Noto Sans", 12, "bold"),
+            font=(current_font_family(), 12, "bold"),
             anchor="w",
         ).pack(fill="x")
         quit_button = tk.Button(
             shell,
-            text="QUIT",
+            text="結束" if self.config.get("ui_language") == "ZH" else "QUIT",
             command=self.quit_app,
             fg="#ffffff",
             bg="#4d9bb8",
@@ -1259,7 +1260,7 @@ class BuffTimerApp:
             bd=0,
             padx=18,
             pady=7,
-            font=("Noto Sans", 10, "bold"),
+            font=(current_font_family(), 10, "bold"),
             cursor="hand2",
         )
         quit_button.pack(fill="x", pady=(14, 0))
@@ -1268,7 +1269,7 @@ class BuffTimerApp:
             text=f"Version {APP_VERSION}",
             fg="#5d7680",
             bg="#eff8fb",
-            font=("Noto Sans", 8),
+            font=(current_font_family(), 8),
             anchor="center",
         ).pack(fill="x", pady=(8, 0))
         win.protocol("WM_DELETE_WINDOW", self.quit_app)
@@ -1901,7 +1902,7 @@ class BuffTimerApp:
         if not self.target_hwnd:
             return None
         if not legacy_enabled(self.config):
-            layout = auto_regions.snapshot(self.target_hwnd, get_client_screen_rect(self.target_hwnd))
+            layout = auto_regions.request_snapshot(self.target_hwnd, get_client_screen_rect(self.target_hwnd))
             return layout.bbox("buff")
         region = self.config.get("detect_region")
         if not region or len(region) != 4:
@@ -2063,6 +2064,21 @@ class BuffTimerApp:
         return templates
 
     def ignored_template_match(self, capture):
+        key = (
+            capture.mode, capture.size, capture.tobytes(),
+            tuple((name, id(template)) for name, template in getattr(self, 'ignore_templates', [])),
+            tuple(id(buff['template']) for buff in getattr(self, 'buffs', [])),
+            self.config.get('ignore_template_threshold', .9),
+            self.config.get('ignore_template_min_score_gap', .08),
+        )
+        cached = getattr(self, '_ignored_match_cache', None)
+        if cached is not None and cached[0] == key:
+            return cached[1]
+        result = self._match_ignored_templates(capture)
+        self._ignored_match_cache = (key, result)
+        return result
+
+    def _match_ignored_templates(self, capture):
         threshold = float(self.config.get("ignore_template_threshold", 0.9))
         min_score_gap = max(0.0, float(self.config.get("ignore_template_min_score_gap", 0.08)))
         best_name = None
@@ -2101,16 +2117,19 @@ class BuffTimerApp:
                 continue
             candidate = template.resize((size, size), Image.Resampling.LANCZOS)
             candidate_arr = np.asarray(candidate, dtype=np.float32)
-            for top in range(cap_height - size + 1):
-                for left in range(cap_width - size + 1):
-                    patch = cap[top:top + size, left:left + size]
-                    score = 1.0 - (float(np.mean(np.abs(patch - candidate_arr))) / 255.0)
-                    best_score = max(best_score, score)
+            # Evaluate a complete row of offsets in NumPy, preserving the
+            # original mean absolute RGB error without thousands of Python
+            # reductions per timer tick. Row batching bounds temporary memory.
+            patches = np.lib.stride_tricks.sliding_window_view(cap, (size, size), axis=(0, 1))
+            expected = candidate_arr.transpose(2, 0, 1)
+            for row in patches:
+                errors = np.mean(np.abs(row - expected), axis=(1, 2, 3))
+                best_score = max(best_score, 1.0 - float(errors.min()) / 255.0)
         return best_score
 
     def capture_client_frame(self, client_rect):
         if self.capture_coordinator is not None:
-            return self.capture_coordinator.capture_client(client_rect)
+            return self.capture_coordinator.request_frame(client_rect)
         if self.desktop_camera is not None:
             array = self.desktop_camera.grab(
                 region=tuple(int(value) for value in client_rect),

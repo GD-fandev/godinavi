@@ -2,7 +2,7 @@
 
 ![GodiNavi 3](docs/images/godinavi-3-logo.png)
 
-> ### [⬇ GodiNavi 3.0.3 Full Download](https://github.com/GD-fandev/godinavi/releases/download/content-2026.11.27.1-stable/GodiNavi-3.0.3-Full-2026.11.27.1.zip)
+> ### [⬇ GodiNavi 3.1.0 Full Download](https://github.com/GD-fandev/godinavi/releases/download/v3.1.0/GodiNavi-3.1.0-Full.zip)
 
 新規利用者の方は、上のリンクからフルバージョンをダウンロードしてください。2.xからは通常のアップデートをご利用いただけます。1.xからの自動移行は終了しました。新しいフォルダーに展開してご利用ください。既存の個人設定は保持されます。
 
@@ -10,7 +10,9 @@
 
 New users should download the full package above. Existing 2.x users can use the normal updater. Automatic migration from 1.x has ended; extract the full package into a new folder. Existing personal settings are preserved.
 
-## 目次 / 목차 / Table of Contents
+新使用者請從上方連結下載完整版本。2.x 使用者可透過一般更新升級。1.x 的自動移轉支援已結束，請將完整版本解壓縮至新資料夾後使用。原有的個人設定會保留。
+
+## 目次 / 목차 / Table of Contents / 目錄
 
 - [日本語](#日本語)
   - [GodiNaviとは](#godinaviとは)
@@ -34,6 +36,15 @@ New users should download the full package above. Existing 2.x users can use the
   - [Getting Started](#getting-started)
   - [Configuration and Troubleshooting](#configuration-and-troubleshooting)
   - [License and Notices](#license-and-notices)
+- [繁體中文](#繁體中文)
+  - [關於 GodiNavi](#關於-godinavi)
+  - [主要功能](#主要功能)
+  - [開始使用](#開始使用)
+  - [地圖使用方式](#地圖使用方式)
+  - [教學影片](#教學影片)
+  - [地圖調查與資料貢獻](#地圖調查與資料貢獻)
+  - [設定與疑難排解](#設定與疑難排解)
+  - [授權與注意事項](#授權與注意事項)
 
 ---
 
@@ -53,7 +64,7 @@ GodiNavi（ガディナビ）は、ガディウスのプレイに必要な便利
 - 武器・鎧・盾の耐久度監視と警告
 - パーティールームとメンバーの位置表示
 - 装備図鑑と染色画像
-- 日本語・韓国語・英語UI
+- 日本語・韓国語・英語・繁体字中国語UI
 - 本体と地図・装備などのデータ更新
 
 ### はじめに
@@ -163,7 +174,7 @@ Godiusとガディナビの互換モードおよび管理者権限の設定が�
 - 무기·갑옷·방패 내구도 감시 및 경고
 - 파티룸과 파티원 위치 표시
 - 장비도감과 염색 이미지
-- 한국어·일본어·영어 UI
+- 한국어·일본어·영어·중국어 번체 UI
 - 본체와 지도·장비 등 데이터 업데이트
 
 ### 시작하기
@@ -270,7 +281,7 @@ GodiNavi is an in-game overlay that brings together useful tools for playing God
 - Weapon, armor, and shield durability monitoring and warnings
 - Party rooms and party member locations
 - Equipment catalog and dye images
-- Japanese, Korean, and English UI
+- Japanese, Korean, English, and Traditional Chinese UI
 - Application, map, equipment, and other data updates
 
 ### Getting Started
@@ -352,3 +363,115 @@ If the movement keys still do not respond, exit capture-region editing mode, the
 - Earlier map references and acknowledgements — fields: [Field Map](https://www3.hp-ez.com/hp/chombo/field)
 - For third-party software and OCR models, see the [Third-Party Notices](https://github.com/GD-fandev/godinavi/blob/main/licenses/THIRD_PARTY_NOTICES.txt) and `licenses/third_party`.
 - GodiNavi is an unofficial tool. Follow the game operator's policies and the terms of the asset providers, and use it at your own discretion and responsibility.
+
+---
+
+## 繁體中文
+
+### 關於 GodiNavi
+
+GodiNavi 是整合多種 Godius 遊戲輔助功能的遊戲內浮動視窗工具。
+
+### 主要功能
+
+- 小地圖、世界地圖與目前位置顯示
+- 地圖出入口、城鎮設施與職業公會的位置標示及顯示設定
+- 自動設定地圖名稱、座標、增益效果、經驗值與耐久度的辨識區域
+- 傳送指令登錄、複製與預設組合管理
+- 增益效果計時器與手動啟動模式
+- 武器、鎧甲與盾牌的耐久度監測及警告
+- 隊伍房間與隊員位置顯示
+- 裝備圖鑑與染色圖片
+- 日文、韓文、英文與繁體中文介面
+- 主程式、地圖、裝備等資料更新
+
+### 開始使用
+
+1. 將完整版本 ZIP 中的所有檔案解壓縮後，執行 `GodiNavi.exe`。請勿只移動執行檔。
+2. 啟動 Godius 後，GodiNavi 會偵測遊戲視窗並顯示浮動視窗。辨識區域會自動設定，並隨遊戲視窗大小調整。
+3. 將滑鼠移至各按鈕上即可開啟選單。以滑鼠左鍵點擊齒輪圖示，可調整主工具列的位置與大小。
+4. 若自動辨識不穩定，請在設定中啟用手動指定 OCR 區域，再自行調整。自動模式的區域預覽僅供確認，無法移動或調整大小。
+5. 按 `F10` 可開啟或關閉世界地圖。增益效果的手動啟動按鍵可在該功能的設定中查看或變更。
+6. 詳細操作方式請參閱程式內的教學。
+
+首次啟動時，會依照 Windows 顯示語言自動選擇介面語言。您也可以在設定中切換語言，選擇結果會保留至下次啟動。繁體中文以藍綠色「TW」標示。
+
+### 地圖使用方式
+
+從地圖圖示開啟地圖設定，可調整地形、出入口、目前位置、設施名稱與連接線，以及設施按鈕的大小。
+
+啟用設施顯示後，小地圖上方會出現設施按鈕。將滑鼠移至公會按鈕上，即可從目前城鎮的職業公會清單中選擇。一次只能顯示一種設施；選擇設施不會讓角色自動移動。
+
+目前位置顯示需要該地區的座標資料。即使能顯示地圖圖片，沒有座標資料的地區仍可能無法顯示目前位置。
+
+### 教學影片
+
+- [日文教學影片](https://youtu.be/fcWgLNT3ayk)
+- [韓文教學影片](https://youtu.be/eCkEvMEkAuc)
+
+影片以舊版本為準。3.0.1 的自動 OCR 與地圖功能，請同時參閱程式內的教學。
+
+### 地圖調查與資料貢獻
+
+以下地區仍需要協助確認用於顯示目前位置的座標：
+
+- 西脊洞 4～5 樓
+- 沙德瑪姆洞穴 2 樓、5～6 樓
+- 伊芙琳洞穴、埃其林洞 2～5 樓
+- 地獄 1～10 樓
+
+若願意協助調查，或發現地圖顯示位置有誤，請透過 Discord 私訊作者。協助者的名稱會標示在對應地區的地圖上。
+
+感謝以下玩家提供協助：
+
+- 卡利B洞 9～10 樓、雷吉B洞 9～10 樓、沙德瑪姆洞穴 3～4 樓、伊芙琳洞穴與埃其林洞 1 樓：狐
+- 伊斯卡爾德半島、卡爾曼努洞穴與中央脊椎洞 2～3 樓：SERE
+- 卡爾曼努洞穴與中央脊椎洞 1 樓：림치
+- 拉里賓託斯迷宮機制調查：本格炒飯剣士
+- 怪物名稱日文表記資料：セリシア
+- 安道爾西裝與阿薩神族女裝染色資料：セリシア
+
+### 設定與疑難排解
+
+個人設定儲存於以下位置：
+
+```text
+%LOCALAPPDATA%\GodiNavi\godinavi-config.json
+```
+
+此檔案會保存介面語言、OCR 區域、視窗位置、小地圖與世界地圖設定，以及我的最愛等資料。若要完全重設 GodiNavi，請先關閉程式並備份此檔案，再將其移走或刪除。
+
+#### 找不到 Godius Client
+
+- 請確認遊戲已啟動，且未最小化。
+- 若遊戲以系統管理員身分執行，GodiNavi 可能也需要相同權限。
+
+#### 無法使用鍵盤移動
+
+若 Godius 與 GodiNavi 的相容模式或系統管理員權限設定不同，可能造成鍵盤無法移動、執行變慢或程式停止回應。請將兩個程式的相容性設定調整為相同狀態。
+
+一般建議兩個程式都不要以系統管理員身分執行。若 Godius 使用 Windows 8 相容模式，請將 GodiNavi 也設為相同模式。
+
+若移動按鍵仍無反應，請先結束擷取區域編輯模式，再依序按下並放開左 Shift、右 Shift、左 Ctrl 與右 Ctrl，各一次。
+
+#### OCR 無法辨識或辨識時斷時續
+
+- 請確認要辨識的資訊已顯示在畫面上，且未被選單等內容遮住。自動模式可透過區域預覽確認辨識範圍。
+- 若自動辨識不穩定，請啟用手動指定 OCR 區域並自行調整。手動模式下，調整遊戲視窗大小後也應重新確認辨識區域。
+- 若因滑鼠停留等情況造成短暫辨識中斷，GodiNavi 會暫時保留最後一次成功辨識的地圖。
+
+#### 小地圖未顯示
+
+- 請查看狀態顯示與 OCR 結果。
+- 請啟用地圖功能，並更新主程式與地圖資料。目前位置顯示需要該地區的座標資料。
+- 請確認已將 ZIP 中的所有檔案解壓縮。
+
+### 授權與注意事項
+
+- GodiNavi 的原創原始碼以 [MIT License](https://github.com/GD-fandev/godinavi/blob/main/LICENSE.txt) 公開。
+- 遊戲素材、地圖圖片、圖示等不適用 MIT License。詳情請參閱 [Asset Notice](https://github.com/GD-fandev/godinavi/blob/main/licenses/ASSET_NOTICE.txt)。
+- 舊地圖參考資料與致謝 — 地下城：[Godius 官方網站](https://www.godius.co.kr/guide_8?t_id=2)
+- 舊地圖參考資料與致謝 — 城鎮：[Godius Online Forum](http://godius.s201.xrea.com/mmain.html)
+- 舊地圖參考資料與致謝 — 野外：[野外地圖](https://www3.hp-ez.com/hp/chombo/field)
+- 第三方軟體與 OCR 模型資訊，請參閱 [Third-Party Notices](https://github.com/GD-fandev/godinavi/blob/main/licenses/THIRD_PARTY_NOTICES.txt) 及 `licenses/third_party`。
+- GodiNavi 為非官方工具。請遵守遊戲營運方的政策與素材提供者的使用條款，並自行判斷及承擔使用責任。

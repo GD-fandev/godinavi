@@ -1,7 +1,10 @@
+from modal_window import bind_modal_drag
+from godinavi.ui_fonts import current_font_family
 from auto_ui.mode import legacy_enabled
 from auto_ui.region_display import exclude_from_capture
 from auto_ui.service import service as auto_regions
 from godinavi.process_match import matches_game_process
+from languages import language_badge
 import ctypes
 import difflib
 import json
@@ -28,7 +31,7 @@ from config_store import AUXILIARY_KEYS
 from godinavi.map_geometry import project_coordinate
 from godinavi.world_map_hotkey import WorldMapHotkey
 from godinavi.world_map_overlay import draw_overlay as draw_world_overlay, marker_visibility, reaper_schedule, draw_clock, clock_text, map_pk_level, COLORS as WORLD_MAP_COLORS
-from godinavi.map_annotations import annotate_points
+from godinavi.map_annotations import annotate_points, draw_party_name
 
 
 if getattr(sys, "frozen", False):
@@ -114,7 +117,7 @@ class PerformanceMetrics:
             self.enabled = False
 
 PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
-OCR_LANGUAGE_BY_UI = {"KR": "ko", "JP": "ja", "EN": "en"}
+OCR_LANGUAGE_BY_UI = {'ZH': 'zh-TW', "KR": "ko", "JP": "ja", "EN": "en"}
 ERROR_ALREADY_EXISTS = 183
 GWL_EXSTYLE = -20
 GWLP_HWNDPARENT = -8
@@ -254,7 +257,7 @@ DEFAULT_CONFIG = {
     "ui_language": None,
     "ocr_backend": "paddle",
     "ignored_app_update_version": None,
-    "favorites": {"KR": [], "JP": [], "EN": []},
+    "favorites": {'ZH': [], "KR": [], "JP": [], "EN": []},
     "favorite_presets": None,
     "favorite_active_preset": 0,
     "favorite_overlay_visible": False,
@@ -297,17 +300,8 @@ DEFAULT_CONFIG = {
 
 
 def detect_windows_ui_language():
-    try:
-        buffer = ctypes.create_unicode_buffer(85)
-        kernel32.GetUserDefaultLocaleName(buffer, len(buffer))
-        language_tag = buffer.value.lower()
-    except Exception:
-        language_tag = ""
-    if language_tag.startswith("ja"):
-        return "JP"
-    if language_tag.startswith("ko"):
-        return "KR"
-    return "EN"
+    from languages import detect_ui_language
+    return detect_ui_language()
 
 
 def load_config():
@@ -319,7 +313,7 @@ def load_config():
         saved = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
         config = {**DEFAULT_CONFIG, **saved}
         config["ocr_interval_ms"] = normalized_ocr_interval_ms(config.get("ocr_interval_ms"))
-        if config.get("ui_language") not in ("KR", "JP", "EN"):
+        if config.get("ui_language") not in ("KR", "JP", "EN", "ZH"):
             config["ui_language"] = detect_windows_ui_language()
         return config
     except Exception:
@@ -364,40 +358,65 @@ def contributor_credit_prefix(map_record):
 
 
 STATUS_TEXTS = {
-    "searching": {"KR": "Godius Client 탐색 중", "JP": "Godius Clientを検索中", "EN": "Searching for Godius Client"},
-    "no_map_resize": {"KR": "표시 중인 미니맵이 없어 크기를 조절할 수 없습니다.", "JP": "表示中のミニマップがないため、サイズを変更できません。", "EN": "No minimap is available to resize."},
-    "resize_mode": {"KR": "미니맵 크기 조절 중 · 노란 꼭짓점을 드래그 · 자물쇠로 완료", "JP": "ミニマップのサイズ変更中・黄色いハンドルをドラッグ・鍵で完了", "EN": "Resizing minimap · Drag the yellow handle · Click the lock to finish"},
-    "opacity": {"KR": "미니맵 불투명도 {percent}%", "JP": "ミニマップ不透明度 {percent}%", "EN": "Minimap opacity {percent}%"},
-    "size": {"KR": "미니맵 크기 {percent}% · 꼭짓점을 놓으면 저장", "JP": "ミニマップサイズ {percent}%・ハンドルを離すと保存", "EN": "Minimap size {percent}% · Release the handle to save"},
-    "target_missing": {"KR": "Godius Client 창을 찾지 못했습니다.", "JP": "Godius Clientウィンドウが見つかりません。", "EN": "Godius Client window was not found."},
-    "need_name_region": {"KR": "지도 메뉴에서 OCR 영역 편집을 열어 맵 이름 영역을 저장해 주세요.", "JP": "地図メニューからOCR領域編集を開き、マップ名の範囲を保存してください。", "EN": "Open Edit OCR region from the map menu and save the map-name region."},
-    "need_coordinate_region": {"KR": "지도 메뉴에서 OCR 영역 편집을 열어 좌표 영역을 저장해 주세요.", "JP": "地図メニューからOCR領域編集を開き、座標範囲を保存してください。", "EN": "Open Edit OCR region from the map menu and save the coordinate region."},
-    "debug_overlap": {"KR": "GodiNavi 창이 OCR 영역을 가림 · 창을 옮겨 주세요", "JP": "GodiNaviウィンドウがOCR範囲を覆っています・ウィンドウを移動してください", "EN": "The GodiNavi window overlaps the OCR region · Move the window"},
-    "map_overlap": {"KR": "미니맵이 OCR 영역을 가림 · 수정 모드에서 옮겨 주세요", "JP": "ミニマップがOCR範囲を覆っています・編集モードで移動してください", "EN": "The minimap overlaps the OCR region · Move it in edit mode"},
-    "capture_failed": {"KR": "{backend} 캡처 실패: {error}", "JP": "{backend}のキャプチャーに失敗: {error}", "EN": "{backend} capture failed: {error}"},
-    "error": {"KR": "오류: {error}", "JP": "エラー: {error}", "EN": "Error: {error}"},
-    "black_frame": {"KR": "검은 캡처 프레임 폐기 · 마지막 정상 상태 유지", "JP": "黒いキャプチャーフレームを破棄・最後の正常状態を維持", "EN": "Discarded a black capture frame · Keeping the last valid state"},
-    "confirmed": {"KR": "확정됨: {name} [{language}] · 유사도 {score:.0%}", "JP": "確定: {name} [{language}]・類似度 {score:.0%}", "EN": "Confirmed: {name} [{language}] · Similarity {score:.0%}"},
-    "confirming": {"KR": "맵 이름 재확인 중 (1/2)", "JP": "マップ名を再確認中 (1/2)", "EN": "Confirming map name (1/2)"},
-    "no_map_data": {"KR": "맵 이름을 5초 이상 찾지 못함 · No Map Data", "JP": "マップ名を5秒以上検出できません・No Map Data", "EN": "Map name not found for 5 seconds · No Map Data"},
-    "temporary_miss": {"KR": "맵 이름 일시 인식 실패 · 현재 맵 유지", "JP": "マップ名を一時的に認識できません・現在のマップを維持", "EN": "Temporary map-name miss · Keeping the current map"},
-    "finding_map": {"KR": "저장된 맵 이름을 찾는 중", "JP": "保存済みのマップ名を検索中", "EN": "Searching saved map names"},
-    "minimized": {"KR": "Godius가 최소화되어 인식을 일시정지했습니다.", "JP": "Godiusが最小化されたため認識を一時停止しました。", "EN": "Recognition paused because Godius is minimized."},
-    "other_foreground": {"KR": "다른 창이 전면이라 캡처 일시정지 · 마지막 정상 상태 유지", "JP": "別のウィンドウが前面のためキャプチャーを一時停止・最後の正常状態を維持", "EN": "Capture paused while another window is in front · Keeping the last valid state"},
-    "world_map_open": {"KR": "월드맵 표시 중 · F10으로 닫기", "JP": "ワールドマップを表示中・F10で閉じる", "EN": "World map displayed · F10 to close"},
-    "world_map_missing": {"KR": "월드맵 이미지를 찾을 수 없습니다: maps/other/worldmap.jpg", "JP": "ワールドマップ画像が見つかりません: maps/other/worldmap.jpg", "EN": "World map image not found: maps/other/worldmap.jpg"},
-    "world_resize_mode": {"KR": "월드맵 조정 중 · 우측 하단 손잡이/마우스 휠 · 자물쇠로 완료", "JP": "ワールドマップ調整中・右下ハンドル／マウスホイール・鍵で完了", "EN": "Adjusting world map · Bottom-right handle/mouse wheel · Click the lock to finish"},
-    "world_opacity": {"KR": "월드맵 불투명도 {percent}%", "JP": "ワールドマップ不透明度 {percent}%", "EN": "World map opacity {percent}%"},
-    "world_size": {"KR": "월드맵 크기 {percent}%", "JP": "ワールドマップサイズ {percent}%", "EN": "World map size {percent}%"},
+    "searching": {'ZH': '正在尋找 Godius 遊戲視窗', "KR": "Godius Client 탐색 중", "JP": "Godius Clientを検索中", "EN": "Searching for Godius Client"},
+    "no_map_resize": {'ZH': '沒有可調整大小的小地圖。', "KR": "표시 중인 미니맵이 없어 크기를 조절할 수 없습니다.", "JP": "表示中のミニマップがないため、サイズを変更できません。", "EN": "No minimap is available to resize."},
+    "resize_mode": {'ZH': '調整小地圖大小 · 拖曳黃色控制點 · 點選鎖頭完成', "KR": "미니맵 크기 조절 중 · 노란 꼭짓점을 드래그 · 자물쇠로 완료", "JP": "ミニマップのサイズ変更中・黄色いハンドルをドラッグ・鍵で完了", "EN": "Resizing minimap · Drag the yellow handle · Click the lock to finish"},
+    "opacity": {'ZH': '小地圖透明度 {percent}%', "KR": "미니맵 불투명도 {percent}%", "JP": "ミニマップ不透明度 {percent}%", "EN": "Minimap opacity {percent}%"},
+    "size": {'ZH': '小地圖大小 {percent}% · 放開控制點即可儲存', "KR": "미니맵 크기 {percent}% · 꼭짓점을 놓으면 저장", "JP": "ミニマップサイズ {percent}%・ハンドルを離すと保存", "EN": "Minimap size {percent}% · Release the handle to save"},
+    "target_missing": {'ZH': '找不到 Godius 遊戲視窗。', "KR": "Godius Client 창을 찾지 못했습니다.", "JP": "Godius Clientウィンドウが見つかりません。", "EN": "Godius Client window was not found."},
+    "need_name_region": {'ZH': '請從地圖選單開啟「編輯 OCR 範圍」，設定並儲存地圖名稱範圍。', "KR": "지도 메뉴에서 OCR 영역 편집을 열어 맵 이름 영역을 저장해 주세요.", "JP": "地図メニューからOCR領域編集を開き、マップ名の範囲を保存してください。", "EN": "Open Edit OCR region from the map menu and save the map-name region."},
+    "need_coordinate_region": {'ZH': '請從地圖選單開啟「編輯 OCR 範圍」，設定並儲存座標範圍。', "KR": "지도 메뉴에서 OCR 영역 편집을 열어 좌표 영역을 저장해 주세요.", "JP": "地図メニューからOCR領域編集を開き、座標範囲を保存してください。", "EN": "Open Edit OCR region from the map menu and save the coordinate region."},
+    "debug_overlap": {'ZH': 'GodiNavi 視窗遮住 OCR 範圍 · 請移動視窗', "KR": "GodiNavi 창이 OCR 영역을 가림 · 창을 옮겨 주세요", "JP": "GodiNaviウィンドウがOCR範囲を覆っています・ウィンドウを移動してください", "EN": "The GodiNavi window overlaps the OCR region · Move the window"},
+    "map_overlap": {'ZH': '小地圖遮住 OCR 範圍 · 請在編輯模式中移動', "KR": "미니맵이 OCR 영역을 가림 · 수정 모드에서 옮겨 주세요", "JP": "ミニマップがOCR範囲を覆っています・編集モードで移動してください", "EN": "The minimap overlaps the OCR region · Move it in edit mode"},
+    "capture_failed": {'ZH': '{backend} 擷取失敗：{error}', "KR": "{backend} 캡처 실패: {error}", "JP": "{backend}のキャプチャーに失敗: {error}", "EN": "{backend} capture failed: {error}"},
+    "error": {'ZH': '錯誤：{error}', "KR": "오류: {error}", "JP": "エラー: {error}", "EN": "Error: {error}"},
+    "black_frame": {'ZH': '已略過全黑畫面 · 保留上次有效狀態', "KR": "검은 캡처 프레임 폐기 · 마지막 정상 상태 유지", "JP": "黒いキャプチャーフレームを破棄・最後の正常状態を維持", "EN": "Discarded a black capture frame · Keeping the last valid state"},
+    "confirmed": {'ZH': '已確認：{name} [{language}] · 相似度 {score:.0%}', "KR": "확정됨: {name} [{language}] · 유사도 {score:.0%}", "JP": "確定: {name} [{language}]・類似度 {score:.0%}", "EN": "Confirmed: {name} [{language}] · Similarity {score:.0%}"},
+    "confirming": {'ZH': '正在確認地圖名稱（1/2）', "KR": "맵 이름 재확인 중 (1/2)", "JP": "マップ名を再確認中 (1/2)", "EN": "Confirming map name (1/2)"},
+    "no_map_data": {'ZH': '已連續 5 秒未辨識到地圖名稱 · 無地圖資料', "KR": "맵 이름을 5초 이상 찾지 못함 · No Map Data", "JP": "マップ名を5秒以上検出できません・No Map Data", "EN": "Map name not found for 5 seconds · No Map Data"},
+    "temporary_miss": {'ZH': '暫時無法辨識地圖名稱 · 保留目前地圖', "KR": "맵 이름 일시 인식 실패 · 현재 맵 유지", "JP": "マップ名を一時的に認識できません・現在のマップを維持", "EN": "Temporary map-name miss · Keeping the current map"},
+    "finding_map": {'ZH': '正在搜尋已儲存的地圖名稱', "KR": "저장된 맵 이름을 찾는 중", "JP": "保存済みのマップ名を検索中", "EN": "Searching saved map names"},
+    "minimized": {'ZH': 'Godius 已最小化，辨識暫停。', "KR": "Godius가 최소화되어 인식을 일시정지했습니다.", "JP": "Godiusが最小化されたため認識を一時停止しました。", "EN": "Recognition paused because Godius is minimized."},
+    "other_foreground": {'ZH': '其他視窗位於前景，擷取暫停 · 保留上次有效狀態', "KR": "다른 창이 전면이라 캡처 일시정지 · 마지막 정상 상태 유지", "JP": "別のウィンドウが前面のためキャプチャーを一時停止・最後の正常状態を維持", "EN": "Capture paused while another window is in front · Keeping the last valid state"},
+    "world_map_open": {'ZH': '世界地圖已開啟 · 按 F10 關閉', "KR": "월드맵 표시 중 · F10으로 닫기", "JP": "ワールドマップを表示中・F10で閉じる", "EN": "World map displayed · F10 to close"},
+    "world_map_missing": {'ZH': '找不到世界地圖圖片：maps/other/worldmap.jpg', "KR": "월드맵 이미지를 찾을 수 없습니다: maps/other/worldmap.jpg", "JP": "ワールドマップ画像が見つかりません: maps/other/worldmap.jpg", "EN": "World map image not found: maps/other/worldmap.jpg"},
+    "world_resize_mode": {'ZH': '調整世界地圖 · 右下角控制點／滑鼠滾輪 · 點選鎖頭完成', "KR": "월드맵 조정 중 · 우측 하단 손잡이/마우스 휠 · 자물쇠로 완료", "JP": "ワールドマップ調整中・右下ハンドル／マウスホイール・鍵で完了", "EN": "Adjusting world map · Bottom-right handle/mouse wheel · Click the lock to finish"},
+    "world_opacity": {'ZH': '世界地圖透明度 {percent}%', "KR": "월드맵 불투명도 {percent}%", "JP": "ワールドマップ不透明度 {percent}%", "EN": "World map opacity {percent}%"},
+    "world_size": {'ZH': '世界地圖大小 {percent}%', "KR": "월드맵 크기 {percent}%", "JP": "ワールドマップサイズ {percent}%", "EN": "World map size {percent}%"},
 }
 
-SECTION_LABELS = {
+SECTION_LABELS = {'ZH': {'ocr': 'OCR', 'recognized': '辨識內容', 'status': '狀態', 'favorites': '我的最愛'},
     "KR": {"ocr": "OCR", "recognized": "인식된 내용", "status": "상태", "favorites": "즐겨찾기"},
     "JP": {"ocr": "OCR", "recognized": "認識結果", "status": "状態", "favorites": "お気に入り"},
     "EN": {"ocr": "OCR", "recognized": "Recognized Content", "status": "Status", "favorites": "Favorites"},
 }
 
-FAVORITE_TEXTS = {
+FAVORITE_TEXTS = {'ZH': {'register': '新增',
+     'show': '顯示',
+     'hide': '隱藏',
+     'edit': '編輯',
+     'done': '完成',
+     'title': '我的最愛',
+     'map_list': '地圖清單',
+     'registered': '已登錄地點',
+     'overlay_label': '浮動標籤',
+     'destination': '目的地地圖名稱',
+     'command': '要複製的指令',
+     'add': '新增',
+     'update': '更新',
+     'delete': '刪除',
+     'close': '關閉',
+     'empty': '尚未登錄地點，請先新增地點。',
+     'show_first': '請先顯示浮動視窗。',
+     'limit': '最多可登錄五個地點。',
+     'select_map': '請選擇地圖或輸入目的地。',
+     'invalid': '',
+     'map_name': '地圖名稱',
+     'label': '標籤',
+     'saved': '已儲存我的最愛。',
+     'search': '搜尋地圖名稱',
+     'preset': '預設組',
+     'drag_hint': '使用滑鼠滾輪調整透明度'},
     "KR": {
         "register": "등록", "show": "표시", "hide": "비표시", "edit": "편집", "done": "완료",
         "title": "즐겨찾기 등록", "map_list": "맵 목록", "registered": "등록된 장소",
@@ -438,33 +457,33 @@ FAVORITE_TEXTS = {
     },
 }
 
-FAVORITE_LANGUAGES = ("KR", "JP", "EN")
-FAVORITE_NAME_KEYS = {"KR": "ko", "JP": "ja", "EN": "en"}
+FAVORITE_LANGUAGES = ("KR", "JP", "EN", "ZH")
+FAVORITE_NAME_KEYS = {'ZH': 'zh-TW', "KR": "ko", "JP": "ja", "EN": "en"}
 
 UPDATE_TEXTS = {
-    "available": {
+    "available": {'ZH': '有可用的地圖更新，點此更新。',
         "KR": "최신 맵 업데이트가 있습니다. 업데이트하시려면 여기를 눌러주세요.",
         "JP": "最新のマップ更新があります。更新するにはここをクリックしてください。",
         "EN": "A map update is available. Click here to update.",
     },
-    "downloading": {
+    "downloading": {'ZH': '正在下載地圖資料… {percent}%',
         "KR": "맵 데이터를 다운로드하고 있습니다... {percent}%",
         "JP": "マップデータをダウンロードしています... {percent}%",
         "EN": "Downloading map data... {percent}%",
     },
-    "installed": {
+    "installed": {'ZH': '地圖更新完成 · 版本 {version} · {count} 張地圖',
         "KR": "맵 업데이트 완료 · 버전 {version} · 맵 {count}개",
         "JP": "マップ更新完了・バージョン {version}・マップ {count}件",
         "EN": "Map update complete · Version {version} · {count} maps",
     },
-    "failed": {
+    "failed": {'ZH': '地圖更新失敗，點此重試。',
         "KR": "맵 업데이트에 실패했습니다. 다시 시도하려면 여기를 눌러주세요.",
         "JP": "マップ更新に失敗しました。再試行するにはここをクリックしてください。",
         "EN": "Map update failed. Click here to try again.",
     },
 }
 
-UPDATE_ERROR_DIALOGS = {
+UPDATE_ERROR_DIALOGS = {'ZH': {'title': '地圖更新失敗', 'message': '無法完成地圖更新。\n\n{error}\n\n錯誤記錄：%LOCALAPPDATA%\\GodiNavi\\update-error.log'},
     "KR": {
         "title": "맵 업데이트 실패",
         "message": "맵 업데이트를 완료하지 못했습니다.\n\n{error}\n\n오류 로그: %LOCALAPPDATA%\\GodiNavi\\update-error.log",
@@ -479,19 +498,19 @@ UPDATE_ERROR_DIALOGS = {
     },
 }
 
-WAITING_TEXTS = {
+WAITING_TEXTS = {'ZH': '（等待中）',
     "KR": "(대기 중)",
     "JP": "(待機中)",
     "EN": "(Waiting)",
 }
 
-VERSION_LABELS = {
+VERSION_LABELS = {'ZH': f'v{APP_VERSION} 穩定版',
     "KR": f"v{APP_VERSION} 정식 릴리스",
     "JP": f"v{APP_VERSION} 正式リリース",
     "EN": f"v{APP_VERSION} Stable Release",
 }
 
-APP_UPDATE_DIALOGS = {
+APP_UPDATE_DIALOGS = {'ZH': {'title': 'GodiNavi 更新', 'message': 'GodiNavi 有新版本（{version}）。\n要開啟下載頁面嗎？', 'yes': '是', 'no': '否', 'skip': '下次更新前不再通知'},
     "KR": {
         "title": "GodiNavi 업데이트",
         "message": "GodiNavi 프로그램의 새 버전({version})이 있습니다.\n다운로드하러 가시겠습니까?",
@@ -524,14 +543,14 @@ def load_map_database():
 
 
 def map_image_for_locale(map_record, ui_language):
-    locale_key = {"KR": "ko", "JP": "ja", "EN": "en"}.get(str(ui_language).upper(), "en")
+    locale_key = {'ZH': 'zh-TW', "KR": "ko", "JP": "ja", "EN": "en"}.get(str(ui_language).upper(), "en")
     localized = map_record.get("images")
     if isinstance(localized, dict):
         candidate = localized.get(locale_key) or localized.get(str(ui_language).upper())
         if candidate:
             return str(candidate)
     base_image = str(map_record.get("image", ""))
-    if locale_key != "en" and base_image:
+    if locale_key not in ("en", "zh-TW") and base_image:
         base_path = Path(base_image)
         return str(base_path.parent / locale_key / base_path.name).replace("\\", "/")
     return base_image
@@ -618,7 +637,7 @@ def find_best_map_match(name_results, maps, active_map=None):
 
 def debug_valid_locale(name_results, matched_language=None, match_score=0.0):
     """Choose one trustworthy locale for the debug readout, if possible."""
-    if matched_language in ("ko", "ja", "en") and match_score >= 0.76:
+    if matched_language in ("ko", "ja", "en", "zh-TW") and match_score >= 0.76:
         return matched_language
 
     # Even without registered map data, a result made predominantly from the
@@ -959,20 +978,20 @@ class MapEngine:
 
         header = tk.Frame(self.root, bg="#15191f")
         header.pack(fill="x", padx=12, pady=(10, 4))
-        tk.Label(header, text="GodiNavi", fg="#55c7f3", bg="#15191f", font=("Noto Sans", 11, "bold")).pack(side="left")
+        tk.Label(header, text="GodiNavi", fg="#55c7f3", bg="#15191f", font=(current_font_family(), 11, "bold")).pack(side="left")
         self.version_label = tk.Label(
             header,
             text=VERSION_LABELS[self.ui_language],
             fg="#8f9ba8",
             bg="#15191f",
-            font=("Noto Sans", 8),
+            font=(current_font_family(), 8),
         )
         self.version_label.pack(side="left", padx=(7, 0), pady=(3, 0))
         tk.Button(header, text="EXIT", command=self.quit, bg="#3b4652", fg="white", relief="flat", padx=12).pack(side="right")
         tk.Button(header, text="HELP", command=self.show_help, bg="#3b4652", fg="white", relief="flat", padx=12).pack(side="right", padx=(0, 6))
         self.locale_button = tk.Button(
             header,
-            text=self.ui_language,
+            text=language_badge(self.ui_language),
             command=self.cycle_locale,
             bg="#3b4652",
             fg="white",
@@ -990,7 +1009,7 @@ class MapEngine:
                 anchor="w",
                 fg="#8f9ba8",
                 bg="#15191f",
-                font=("Noto Sans KR", 9, "bold"),
+                font=(current_font_family(), 9, "bold"),
             )
             label.pack(fill="x", padx=12, pady=(5, 0))
             self.section_labels[key] = label
@@ -1009,6 +1028,7 @@ class MapEngine:
             ("ko", "KR", "#72d6ff"),
             ("ja", "JP", "#ff9fcf"),
             ("en", "EN", "#a8e6a3"),
+            ("zh-TW", "TW", "#5EEAD4"),
             ("coordinates", "X:Y", "#ffe27a"),
         )
         for row_index, (key, title, color) in enumerate(result_rows):
@@ -1019,7 +1039,7 @@ class MapEngine:
                 anchor="w",
                 fg=color,
                 bg="#20262d",
-                font=("Noto Sans KR", 11, "bold"),
+                font=(current_font_family(), 11, "bold"),
             ).grid(row=row_index, column=0, sticky="nw", pady=3)
             value_label = tk.Label(
                 result_frame,
@@ -1029,7 +1049,7 @@ class MapEngine:
                 wraplength=530,
                 fg="white",
                 bg="#20262d",
-                font=("Noto Sans KR", 12, "bold"),
+                font=(current_font_family(), 12, "bold"),
             )
             value_label.grid(row=row_index, column=1, sticky="ew", padx=(8, 0), pady=3)
             self.ocr_result_labels[key] = value_label
@@ -1055,7 +1075,7 @@ class MapEngine:
             wraplength=620,
             fg="#ffd066",
             bg="#0d1117",
-            font=("Noto Sans KR", 10),
+            font=(current_font_family(), 10),
         )
         self.state_label.pack(fill="both", expand=True, padx=4, pady=4)
         state_frame.bind(
@@ -1154,7 +1174,7 @@ class MapEngine:
             justify="left",
             fg="white",
             bg="#15191f",
-            font=("Noto Sans", 10),
+            font=(current_font_family(), 10),
             padx=20,
             pady=18,
         ).pack(fill="x")
@@ -1199,7 +1219,7 @@ class MapEngine:
         self.set_status(self.current_status_key, self.current_status_color, **self.current_status_values)
 
     def cycle_locale(self):
-        languages = ("KR", "JP", "EN")
+        languages = ("KR", "JP", "EN", "ZH")
         previous_waiting_text = WAITING_TEXTS[self.ui_language]
         self.ui_language = languages[(languages.index(self.ui_language) + 1) % len(languages)]
         self.map_ocr_language = OCR_LANGUAGE_BY_UI[self.ui_language]
@@ -1207,7 +1227,7 @@ class MapEngine:
         self.last_name_ocr_at = 0.0
         self.config["ui_language"] = self.ui_language
         save_config(self.config)
-        self.locale_button.configure(text=self.ui_language)
+        self.locale_button.configure(text=language_badge(self.ui_language))
         self.version_label.configure(text=VERSION_LABELS[self.ui_language])
         for key, label in self.section_labels.items():
             label.configure(text=SECTION_LABELS[self.ui_language][key])
@@ -1238,7 +1258,7 @@ class MapEngine:
         if language not in FAVORITE_LANGUAGES:
             return []
         index = self.config.get("favorite_active_preset", 0) if preset_index is None else preset_index
-        return self.config["favorite_presets"][language][max(0, min(3, int(index)))]
+        return self.config["favorite_presets"].setdefault(language, [[], [], [], []])[max(0, min(3, int(index)))]
 
     def activate_favorite_preset(self, index, save=True):
         index = max(0, min(3, int(index)))
@@ -1246,7 +1266,7 @@ class MapEngine:
         # Keep the legacy key synchronized so a 1.x rollback still sees the
         # currently selected set instead of losing all portal destinations.
         self.config["favorites"] = {
-            language: self.config["favorite_presets"][language][index]
+            language: self.config["favorite_presets"].setdefault(language, [[], [], [], []])[index]
             for language in FAVORITE_LANGUAGES
         }
         if save:
@@ -1464,12 +1484,12 @@ class MapEngine:
         header.pack_propagate(False)
         title_label = tk.Label(
             header, text=texts["title"], bg="#5a4932", fg="#ffe3a1",
-            font=("Noto Sans KR", 10, "bold"), padx=12,
+            font=(current_font_family(), 10, "bold"), padx=12,
         )
         title_label.pack(side="left", fill="y")
         close_button = tk.Button(
             header, text="×", bg="#2a2118", fg="#f1e5c7", activebackground="#6a3028",
-            activeforeground="white", relief="flat", bd=0, width=4, font=("Noto Sans", 12, "bold"),
+            activeforeground="white", relief="flat", bd=0, width=4, font=(current_font_family(), 12, "bold"),
         )
 
         def portal_button(parent, text, command=None):
@@ -1486,7 +1506,7 @@ class MapEngine:
                 bd=0,
                 padx=10,
                 pady=6,
-                font=("Noto Sans KR", 9, "bold"),
+                font=(current_font_family(), 9, "bold"),
                 cursor="hand2",
             )
 
@@ -1505,7 +1525,7 @@ class MapEngine:
         ttk.Label(map_panel, text=texts["search"], style="Portal.TLabel").grid(row=1, column=0, sticky="w")
         search_var = tk.StringVar()
         ttk.Entry(map_panel, textvariable=search_var, style="Portal.TEntry").grid(row=2, column=0, sticky="ew", pady=(3, 7))
-        map_list = tk.Listbox(map_panel, exportselection=False, font=("Noto Sans KR", 10))
+        map_list = tk.Listbox(map_panel, exportselection=False, font=(current_font_family(), 10))
         map_list.configure(
             bg="#34291d", fg="#f1e5c7", selectbackground="#6a573b", selectforeground="#fff1c9",
             highlightbackground="#8f7a52", highlightcolor="#d8b15a", relief="flat", bd=1,
@@ -1545,7 +1565,7 @@ class MapEngine:
         preset_bar.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(14, 0))
         tk.Label(
             preset_bar, text=texts["preset"], bg="#2a2118", fg="#e4bd68",
-            font=("Noto Sans KR", 9, "bold"), padx=2,
+            font=(current_font_family(), 9, "bold"), padx=2,
         ).pack(side="left", padx=(0, 8))
         preset_buttons = []
         for preset_index, numeral in enumerate(("I", "II", "III", "IV")):
@@ -1821,19 +1841,6 @@ class MapEngine:
             dialog_drag["start"] = (event.x_root, event.y_root)
             dialog_drag["origin"] = (window.winfo_x(), window.winfo_y())
 
-        def move_dialog(event):
-            if not dialog_drag["start"] or not dialog_drag["origin"]:
-                return
-            start_x, start_y = dialog_drag["start"]
-            origin_x, origin_y = dialog_drag["origin"]
-            new_x = origin_x + event.x_root - start_x
-            new_y = origin_y + event.y_root - start_y
-            current_client = self.get_stable_client_rect()
-            if current_client:
-                cl, ct, cr, cb = current_client
-                new_x = max(cl, min(new_x, cr - window.winfo_width()))
-                new_y = max(ct, min(new_y, cb - window.winfo_height()))
-            window.geometry(f"+{round(new_x)}+{round(new_y)}")
 
         def stop_dialog_drag(_event):
             dialog_drag["start"] = None
@@ -1845,10 +1852,8 @@ class MapEngine:
                     window.winfo_x() - current_client[0], window.winfo_y() - current_client[1]
                 )
 
-        for drag_widget in (header, title_label):
-            drag_widget.bind("<ButtonPress-1>", start_dialog_drag)
-            drag_widget.bind("<B1-Motion>", move_dialog)
-            drag_widget.bind("<ButtonRelease-1>", stop_dialog_drag)
+        bind_modal_drag(window, (header, title_label), self.get_stable_client_rect,
+                        on_start=start_dialog_drag, on_stop=stop_dialog_drag)
         show_interactive_above_owner(window, target)
         self.favorite_dialog_offset = (x - left, y - top)
         self.favorite_dialog_dragging = False
@@ -1915,7 +1920,7 @@ class MapEngine:
             highlightthickness=0,
             width=width if normal else 7,
             height=height if normal else 2,
-            font=("Noto Sans KR", max(8, round(9 * scale)), "bold"),
+            font=(current_font_family(), max(8, round(9 * scale)), "bold"),
             cursor="arrow" if self.favorite_overlay_editing else "hand2",
             takefocus=False,
         )
@@ -2083,7 +2088,7 @@ class MapEngine:
         label = tk.Label(
             window, text=FAVORITE_TEXTS[self.ui_language]["drag_hint"],
             bg="#5a4932", fg="#fff1c9", anchor="w", padx=8, pady=4,
-            cursor="fleur", font=("Noto Sans KR", 8, "bold"),
+            cursor="fleur", font=(current_font_family(), 8, "bold"),
         )
         label.pack(fill="both", expand=True, padx=1, pady=1)
         label.bind("<ButtonPress-1>", self.favorite_overlay_press)
@@ -2300,7 +2305,7 @@ class MapEngine:
             self.help_window.lift()
             return
 
-        help_texts = {
+        help_texts = {'ZH': '擷取範圍\n  F10：顯示或隱藏世界地圖\n  地圖選單的「編輯 OCR 範圍」：編輯地圖名稱及 X:Y 範圍\n\n  拖曳方框：移動範圍\n  拖曳右下角控制點：調整大小\n\n小地圖操作\n  地圖選單的「調整地圖位置／大小」：調整目前的小地圖或世界地圖\n  拖曳右下角黃色控制點：調整大小（40–500%）\n  滑鼠滾輪：調整透明度（30–100%）\n  拖曳：移動小地圖\n\n我的最愛\n  四組預設組各可登錄最多五個目的地。\n  點選傳送按鈕即可複製指令。\n\n僅在 Godius 遊戲視窗位於前景時執行 OCR。',
             "KR": (
                 "캡처 영역 설정\n"
                 "  F10 : 월드맵 표시/숨기기\n"
@@ -2377,7 +2382,7 @@ class MapEngine:
             width=content_width,
             anchor="nw",
             justify="left",
-            font=("Noto Sans KR", 11),
+            font=(current_font_family(), 11),
         ).pack(fill="both", expand=True)
         ttk.Button(body, text="OK", command=window.destroy).pack(pady=(16, 0))
 
@@ -2845,9 +2850,8 @@ class MapEngine:
                         draw.ellipse((px - radius, py - radius, px + radius, py + radius),
                                      fill=member.get("color", "#39d6ff"), outline="#001820", width=2)
                         if member.get("show_name", True):
-                            draw.text((px + 9, py - 8), str(member.get("display_name", "?"))[:8],
-                                      fill=member.get("color", "#39d6ff"), font=self._get_party_marker_font(),
-                                      stroke_width=2, stroke_fill="#001820")
+                            draw_party_name(draw, (px + 9, py - 8), str(member.get("display_name", "?"))[:8],
+                                            member.get("color", "#39d6ff"))
                 except (KeyError, TypeError, ValueError):
                     continue
         self.map_photo = ImageTk.PhotoImage(image)
@@ -2862,7 +2866,7 @@ class MapEngine:
                 text="No location data",
                 anchor="se",
                 fill="#ffe36a",
-                font=("Noto Sans", 8),
+                font=(current_font_family(), 8),
                 tags="no_location_data",
             )
             bounds = self.map_canvas.bbox(label)
@@ -2906,7 +2910,7 @@ class MapEngine:
             timer = self.map_canvas.create_text(
                 width-6, height-6, text=clock_text(schedule, getattr(self, 'ui_language', 'KR')).split('\n', 1)[1],
                 anchor="se", justify="right", fill=WORLD_MAP_COLORS['free'] if schedule[1] else '#f4e7bc',
-                font=("Malgun Gothic", 8, "bold"), width=max(40, width-12), tags="minimap_event_clock")
+                font=(current_font_family(), 8, "bold"), width=max(40, width-12), tags="minimap_event_clock")
             box = self.map_canvas.bbox(timer)
             if box:
                 bg = self.map_canvas.create_rectangle(box[0]-3, box[1]-2, box[2]+3, box[3]+2,
@@ -3014,7 +3018,7 @@ class MapEngine:
             anchor="sw",
             justify="left",
             fill=self.contributor_credit_color(),
-            font=("Noto Sans", 10, "bold"),
+            font=(current_font_family(), 10, "bold"),
             tags=("contributor_credit", "contributor_credit_text"),
         )
         bounds = self.map_canvas.bbox(label)
@@ -3077,7 +3081,7 @@ class MapEngine:
             return
         width = max(1, int(float(self.map_canvas.cget("width"))))
         height = max(1, int(float(self.map_canvas.cget("height"))))
-        label = {
+        label = {'ZH': '⠿  移動地圖 · 調整大小 · 滾輪調整透明度',
             "KR": "⠿  지도 이동 · 크기 조절 · 휠로 투명도 조절",
             "JP": "⠿  地図移動・サイズ調整・ホイールで透明度調整",
             "EN": "⠿  Move map · Resize · Wheel adjusts opacity",
@@ -3086,7 +3090,7 @@ class MapEngine:
         self.map_canvas.create_rectangle(8, 8, width - 9, 42, fill="#5a4932", outline="#3b3022", width=2, tags="map_edit_chrome")
         self.map_canvas.create_text(
             width // 2, 25, text=label, fill="#fff1c9",
-            font=("Noto Sans KR", 9, "bold"), tags="map_edit_chrome",
+            font=(current_font_family(), 9, "bold"), tags="map_edit_chrome",
         )
 
     def draw_adjustment_indicators(self):
@@ -3118,7 +3122,7 @@ class MapEngine:
             text=text,
             anchor=anchor,
             fill="#ffe000",
-            font=("Noto Sans KR", 10, "bold"),
+            font=(current_font_family(), 10, "bold"),
             tags=tag,
         )
         box = self.map_canvas.bbox(text_id)
@@ -3157,7 +3161,7 @@ class MapEngine:
                 height / 2,
                 text="No Map Data",
                 fill="#ffe000",
-                font=("Noto Sans", 15, "bold"),
+                font=(current_font_family(), 15, "bold"),
                 anchor="w",
                 tags="no_map_base",
             )
@@ -3166,7 +3170,7 @@ class MapEngine:
                 height / 2,
                 text="...",
                 fill="#ffe000",
-                font=("Noto Sans", 15, "bold"),
+                font=(current_font_family(), 15, "bold"),
                 anchor="w",
                 tags="no_map_dots",
             )
@@ -3363,14 +3367,14 @@ class MapEngine:
         return win
 
     def ocr_guide_text(self):
-        return {
+        return {'ZH': '請將紅框對準地圖名稱，黃框對準座標。\n拖曳各方框右下角的控制點可調整大小。\n完成後請按下方按鈕確認。\n可從左下角主圖示調整小地圖的位置與大小。',
             "KR": "빨간 박스는 맵 이름에, 노란 박스는 좌표에 맞춰주세요.\n각 박스의 우측 하단 손잡이로 크기를 조절할 수 있습니다.\n세팅이 완료되면 아래 버튼으로 확정해주세요.\n미니맵의 위치·크기 조절은 좌측 하단 메인 아이콘에서 할 수 있습니다.",
             "JP": "赤い枠をマップ名に、黄色い枠を座標に合わせてください。\n各枠の右下ハンドルでサイズを調整できます。\n設定が完了したら下のボタンで確定してください。\nミニマップの位置・サイズ調整は左下のメインアイコンから行えます。",
             "EN": "Align the red box with the map name and the yellow box with the coordinates.\nResize each box using its bottom-right handle.\nWhen finished, use the button below to confirm.\nAdjust the minimap's position and size from the main icon at the bottom left.",
         }.get(self.ui_language, "빨간 박스는 맵 이름에, 노란 박스는 좌표에 맞춰주세요.")
 
     def ocr_guide_confirm_text(self):
-        return {"KR": "확정 및 닫기", "JP": "確定して閉じる", "EN": "Confirm and close"}.get(
+        return {'ZH': '確認並關閉', "KR": "확정 및 닫기", "JP": "確定して閉じる", "EN": "Confirm and close"}.get(
             self.ui_language, "확정 및 닫기"
         )
 
@@ -3399,13 +3403,13 @@ class MapEngine:
             anchor="w",
             padx=12,
             pady=9,
-            font=("Noto Sans KR", 9),
+            font=(current_font_family(), 9),
         )
         self.ocr_guide_text_label.pack(fill="x")
         self.ocr_guide_confirm_button = tk.Button(
             panel, text=self.ocr_guide_confirm_text(), command=self.confirm_ocr_calibration,
             bg="#5a4932", fg="#fff1c9", activebackground="#756044", activeforeground="#ffffff",
-            relief="flat", bd=0, cursor="hand2", font=("Noto Sans KR", 9, "bold"),
+            relief="flat", bd=0, cursor="hand2", font=(current_font_family(), 9, "bold"),
         )
         self.ocr_guide_confirm_button.pack(fill="x", padx=10, pady=(0, 10), ipady=5)
         draggable_widgets = [win, panel, self.ocr_guide_text_label]
@@ -3592,7 +3596,7 @@ class MapEngine:
         if not client:
             return None
         if not legacy_enabled(self.config):
-            layout = auto_regions.snapshot(hwnd, client)
+            layout = auto_regions.request_snapshot(hwnd, client)
             return layout.bbox("coordinates" if kind == "coordinates" else "map")
         left, top, right, bottom = client
         client_w = right - left
@@ -3810,7 +3814,7 @@ class MapEngine:
         if not client:
             return
         try:
-            client_frame = self.capture_coordinator.capture_client(client)
+            client_frame = self.capture_coordinator.request_frame(client)
             if client_frame is None:
                 return
         except Exception as exc:
@@ -3937,7 +3941,7 @@ class MapEngine:
             name_results, coordinate_text, recognized_name = future.result()
         except Exception as exc:
             for label in self.ocr_result_labels.values():
-                label.configure(text="OCR 오류")
+                label.configure(text="OCR 錯誤" if self.ui_language == "ZH" else "OCR 오류")
             self.set_status("error", "#ff7777", error=exc)
             return
 
@@ -3947,7 +3951,7 @@ class MapEngine:
 
         matched_map, matched_language, match_score = find_best_map_match(name_results, self.maps, self.active_map)
         valid_locale = debug_valid_locale(name_results, matched_language, match_score)
-        for language_key in ("ko", "ja", "en"):
+        for language_key in ("ko", "ja", "en", "zh-TW"):
             display_text = name_results.get(language_key)
             if valid_locale and language_key != valid_locale:
                 display_text = "invalid"
@@ -4007,7 +4011,7 @@ class MapEngine:
         else:
             self.map_ocr_language_misses += 1
             if self.map_ocr_language_misses >= self.map_ocr_language_miss_limit:
-                languages = ("ko", "ja", "en")
+                languages = ("ko", "ja", "en", "zh-TW")
                 current_index = languages.index(self.map_ocr_language)
                 self.map_ocr_language = languages[(current_index + 1) % len(languages)]
                 self.map_ocr_language_misses = 0
@@ -4338,6 +4342,7 @@ class MapEngine:
         save_config(self.config)
         self.executor.shutdown(wait=False, cancel_futures=True)
         self.app_update_executor.shutdown(wait=False, cancel_futures=True)
+        auto_regions.close()
         self.capture_coordinator.close()
         self.root.destroy()
 
@@ -4351,7 +4356,7 @@ def main():
     mutex = kernel32.CreateMutexW(None, False, "Local\\MapEngine.SingleInstance")
     if not mutex or ctypes.get_last_error() == ERROR_ALREADY_EXISTS:
         language = load_config().get("ui_language", "EN")
-        message = {
+        message = {'ZH': 'GodiNavi 已在執行中。',
             "KR": "GodiNavi이 이미 실행 중입니다.",
             "JP": "GodiNaviは既に実行中です。",
             "EN": "GodiNavi is already running.",

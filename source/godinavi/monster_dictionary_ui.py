@@ -1,3 +1,5 @@
+from godinavi.ui_fonts import current_font_family
+from modal_window import bind_modal_drag
 import tkinter as tk
 from modal_window import activate_modal, bind_modal_escape
 import tkinter.font as tkfont
@@ -55,7 +57,45 @@ CARD_IMAGE_Y = 17
 CARD_TEXT_X = 154
 
 
-TEXTS = {
+TEXTS = {'ZH': {'title': '怪物圖鑑',
+     'search': '搜尋名稱',
+     'all_maps': '所有區域',
+     'current_only': '目前區域的怪物',
+     'attack': '攻擊屬性',
+     'weakness': '弱點',
+     'all': '全部',
+     'monster': '怪物',
+     'map': '出沒區域',
+     'status': '驗證狀態',
+     'no_map': '尚未辨識目前區域。',
+     'no_results': '沒有符合篩選條件的怪物。',
+     'names': '名稱',
+     'aliases': '別名',
+     'magic': '魔法攻擊',
+     'drops': '掉落物品',
+     'contributors': '資料提供者',
+     'notes': '備註',
+     'draft': '待確認',
+     'reviewed': '已審閱',
+     'verified': '已驗證',
+     'yes': '是',
+     'no': '否',
+     'unknown': '未知',
+     'other_maps': '其他棲息地',
+     'no_other_maps': '沒有其他棲息地。',
+     'no_image': '暫無\n圖片',
+     'count': '{count} 隻怪物',
+     'close': '關閉',
+     'sort_name': '名稱',
+     'sort_level': '等級',
+     'minimum_region_level': '等級 {level} 起',
+     'minimum_level_notice': '※卡片顯示的是棲息地中的最低等級，並非怪物本身的等級。',
+     'monster_overlay_on': '怪物清單浮動視窗：開啟',
+     'monster_overlay_off': '怪物清單浮動視窗：關閉',
+     'monster_overlay_adjust': '拖曳移動 · 滾輪調整透明度',
+     'monster_overlay_horizontal': '橫向',
+     'monster_overlay_vertical': '直向',
+     'monster_overlay_move': '移動\n·\n滾輪'},
     "KR": {
         "title": "몬스터 사전", "search": "이름 검색", "all_maps": "전체 지역",
         "current_only": "현재 지역 몬스터", "attack": "공격 속성", "weakness": "약점",
@@ -173,7 +213,7 @@ class MonsterDictionaryUI:
         return value if value in TEXTS else "EN"
 
     def locale(self):
-        return {"KR": "ko", "JP": "ja", "EN": "en"}[self.language()]
+        return {'ZH': 'zh-TW', "KR": "ko", "JP": "ja", "EN": "en"}[self.language()]
 
     def texts(self):
         return TEXTS[self.language()]
@@ -262,21 +302,19 @@ class MonsterDictionaryUI:
         header = tk.Frame(content, bg=HEADER, height=42, cursor="fleur")
         header.pack(fill="x")
         header.pack_propagate(False)
-        title_label = tk.Label(header, text=text["title"], bg=HEADER, fg="#ffe09a", font=("Noto Sans KR", 13, "bold"), padx=14)
+        title_label = tk.Label(header, text=text["title"], bg=HEADER, fg="#ffe09a", font=(current_font_family(), 13, "bold"), padx=14)
         title_label.pack(side="left", fill="y")
-        self.location_label = tk.Label(header, text="", bg=HEADER, fg=TEXT, font=("Noto Sans KR", 10))
+        self.location_label = tk.Label(header, text="", bg=HEADER, fg=TEXT, font=(current_font_family(), 10))
         self.location_label.pack(side="right", fill="y", padx=14)
         self.monster_overlay_button = tk.Button(
             header, command=self.toggle_monster_overlay,
             relief="flat", bd=0, padx=10, pady=2,
             bg="#3b3022", fg="#f3d68f", activebackground="#6b5537",
-            activeforeground="#fff4d2", font=("Noto Sans KR", 8, "bold"), cursor="hand2",
+            activeforeground="#fff4d2", font=(current_font_family(), 8, "bold"), cursor="hand2",
         )
         self.monster_overlay_button.pack(side="right", fill="y", pady=7)
         self.update_monster_overlay_button()
-        for widget in (header, title_label, self.location_label):
-            widget.bind("<ButtonPress-1>", self.start_drag)
-            widget.bind("<B1-Motion>", self.drag_window)
+        bind_modal_drag(window, (header, title_label, self.location_label))
 
         filters = tk.Frame(content, bg=PANEL, padx=12, pady=8)
         filters.pack(fill="x", padx=10)
@@ -300,7 +338,7 @@ class MonsterDictionaryUI:
                 command=self.map_sort_changed, bg=PANEL, fg=TEXT,
                 activebackground=PANEL, activeforeground="#fff1c9",
                 selectcolor="#3b3022", highlightthickness=0, bd=0,
-                font=("Noto Sans KR", 8), padx=2, pady=0,
+                font=(current_font_family(), 8), padx=2, pady=0,
             ).pack(side="right")
         self.map_combo = ttk.Combobox(filters, textvariable=self.map_var, state="readonly", width=28, style="Dictionary.TCombobox")
         self.map_combo.grid(row=1, column=1, sticky="ew", padx=(0, 10))
@@ -326,9 +364,9 @@ class MonsterDictionaryUI:
         card_header.pack(fill="x", padx=10)
         self.minimum_level_notice = tk.Label(
             card_header, text=text["minimum_level_notice"],
-            bg=BG, fg=MUTED, anchor="w", font=("Noto Sans KR", 8),
+            bg=BG, fg=MUTED, anchor="w", font=(current_font_family(), 8),
         )
-        self.result_label = tk.Label(card_header, text="", bg=BG, fg=GOLD, font=("Noto Sans KR", 9, "bold"))
+        self.result_label = tk.Label(card_header, text="", bg=BG, fg=GOLD, font=(current_font_family(), 9, "bold"))
         self.result_label.pack(side="right")
         footer = tk.Frame(content, bg=PANEL, height=44, padx=10, pady=7)
         footer.pack(side="bottom", fill="x", padx=10, pady=(0, 10))
@@ -336,13 +374,13 @@ class MonsterDictionaryUI:
         close_button = tk.Button(
             footer, text=text["close"], command=window.withdraw,
             bg="#3b3022", fg="#f3d68f", activebackground=HEADER, activeforeground="#fff4d2",
-            relief="flat", bd=0, padx=18, pady=5, font=("Noto Sans KR", 9, "bold"), cursor="hand2",
+            relief="flat", bd=0, padx=18, pady=5, font=(current_font_family(), 9, "bold"), cursor="hand2",
         )
         close_button.pack(side="right", fill="y")
         self.current_toggle_button = tk.Button(
             footer, command=self.toggle_current_only,
             relief="flat", bd=0, padx=15, pady=5,
-            font=("Noto Sans KR", 9, "bold"), cursor="hand2",
+            font=(current_font_family(), 9, "bold"), cursor="hand2",
         )
         self.current_toggle_button.pack(side="right", fill="y", padx=(0, 7))
         self.update_current_toggle()
@@ -353,7 +391,7 @@ class MonsterDictionaryUI:
                 bg=PANEL,
                 fg=MUTED,
                 anchor="w",
-                font=("Noto Sans KR", 9),
+                font=(current_font_family(), 9),
             ).pack(side="left", fill="y", padx=(4, 0))
         body = tk.Frame(content, bg=BG)
         body.pack(fill="both", expand=True, padx=10, pady=(0, 10))
@@ -385,14 +423,7 @@ class MonsterDictionaryUI:
         self.card_canvas.yview_scroll(-1 if event.delta > 0 else 1, "units")
         return "break"
 
-    def start_drag(self, event):
-        if self.window:
-            self.drag_origin = event.x_root, event.y_root, self.window.winfo_x(), self.window.winfo_y()
 
-    def drag_window(self, event):
-        if self.window and self.drag_origin:
-            sx, sy, wx, wy = self.drag_origin
-            self.window.geometry(f"+{wx + event.x_root - sx}+{wy + event.y_root - sy}")
 
     def place_window(self):
         if not self.window:
@@ -700,7 +731,7 @@ class MonsterDictionaryUI:
         text = f"{name} (Lv.{level}~)\n{self.texts()['attack']} : {attacks}\n{self.texts()['weakness']} : {weaknesses}"
         tk.Label(
             tooltip, text=text, justify="left", bg="#2a2118", fg="#fff1c9",
-            padx=10, pady=7, font=("Noto Sans KR", 9),
+            padx=10, pady=7, font=(current_font_family(), 9),
         ).pack(padx=1, pady=1)
         tooltip.update_idletasks()
         x, y = event.x_root + 12, event.y_root + 12
@@ -854,7 +885,7 @@ class MonsterDictionaryUI:
             window, text=self.monster_overlay_header_text(), bg=HEADER, fg="#fff1c9",
             anchor="center" if self.monster_overlay_orientation == "vertical" else "w",
             padx=5 if self.monster_overlay_orientation == "vertical" else 8,
-            pady=4, cursor="fleur", font=("Noto Sans KR", 8, "bold"),
+            pady=4, cursor="fleur", font=(current_font_family(), 8, "bold"),
         )
         label.pack(
             side="top" if self.monster_overlay_orientation == "vertical" else "left",
@@ -869,7 +900,7 @@ class MonsterDictionaryUI:
         orientation_button = tk.Button(
             window, text=self.monster_overlay_orientation_text(), command=self.toggle_monster_overlay_orientation,
             bg="#3b3022", fg="#fff1c9", activebackground="#6b5537", activeforeground="#ffffff",
-            relief="flat", bd=0, padx=8, pady=2, cursor="hand2", font=("Noto Sans KR", 8, "bold"),
+            relief="flat", bd=0, padx=8, pady=2, cursor="hand2", font=(current_font_family(), 8, "bold"),
         )
         orientation_button.pack(
             side="bottom" if self.monster_overlay_orientation == "vertical" else "right",
@@ -1057,11 +1088,11 @@ class MonsterDictionaryUI:
         return min(levels) if levels else None
 
     def card_font(self, size, weight="normal"):
-        key = (int(size), str(weight))
+        key = (current_font_family(), int(size), str(weight))
         font = self.card_font_cache.get(key)
         if font is None:
             font = tkfont.Font(
-                root=self.master, family="Noto Sans KR", size=int(size), weight=weight,
+                root=self.master, family=current_font_family(), size=int(size), weight=weight,
             )
             self.card_font_cache[key] = font
         return font
@@ -1254,7 +1285,7 @@ class MonsterDictionaryUI:
             tk.Label(
                 self.cards_frame,
                 text=self.texts()["no_results"],
-                bg=BG, fg=MUTED, font=("Noto Sans KR", 12), pady=40,
+                bg=BG, fg=MUTED, font=(current_font_family(), 12), pady=40,
             ).grid(row=0, column=0, columnspan=CARD_COLUMNS, sticky="ew")
         for index, record in enumerate(records):
             self.build_card(
@@ -1288,7 +1319,7 @@ class MonsterDictionaryUI:
         image_box.pack_propagate(False)
         image_label = tk.Label(
             image_box, text=text["no_image"], bg="#151310", fg="#8e8170",
-            anchor="center", justify="center", font=("Noto Sans KR", 10, "bold"),
+            anchor="center", justify="center", font=(current_font_family(), 10, "bold"),
             bd=0, highlightthickness=0, padx=0, pady=0,
         )
         image_label.pack(fill="both", expand=True)
@@ -1331,7 +1362,7 @@ class MonsterDictionaryUI:
             card.create_text(
                 CARD_TEXT_X, 104, text=f"{text['magic']}: {text['unknown']}",
                 fill="#ddd4c6", anchor="nw", width=348,
-                font=("Noto Sans KR", 10),
+                font=(current_font_family(), 10),
             )
 
         def click(_event, current=record, context=context_map_id):
@@ -1345,7 +1376,7 @@ class MonsterDictionaryUI:
             widget.bind("<Leave>", hover, add="+")
 
     def draw_attribute_row(self, card, label, attribute_ids, y):
-        font = ("Noto Sans KR", 10)
+        font = (current_font_family(), 10)
         x = CARD_TEXT_X
 
         def append(value, color="#ddd4c6"):
@@ -1368,7 +1399,7 @@ class MonsterDictionaryUI:
             )
 
     def draw_magic_icons(self, card, magic_ids, y):
-        font = ("Noto Sans KR", 10)
+        font = (current_font_family(), 10)
         label_item = card.create_text(
             CARD_TEXT_X, y, text=f"{self.texts()['magic']}: ",
             fill="#ddd4c6", anchor="nw", font=font,
@@ -1398,7 +1429,7 @@ class MonsterDictionaryUI:
                 text="" if photo else "?",
                 bg="#211c18", fg="#f2d995",
                 bd=0, highlightthickness=0, padx=0, pady=0,
-                font=("Noto Sans KR", 10, "bold"), cursor="hand2",
+                font=(current_font_family(), 10, "bold"), cursor="hand2",
             )
             card.create_window(x, y + 4, window=widget, anchor="nw", width=24, height=24)
             full_name = self.catalog_name("magic_attacks.json", magic_id)
@@ -1423,7 +1454,7 @@ class MonsterDictionaryUI:
         tooltip.configure(bg=GOLD)
         tk.Label(
             tooltip, text=name, bg="#2a2118", fg="#fff1c9",
-            padx=9, pady=5, bd=0, font=("Noto Sans KR", 9),
+            padx=9, pady=5, bd=0, font=(current_font_family(), 9),
         ).pack(padx=1, pady=1)
         tooltip.update_idletasks()
         x = event.widget.winfo_rootx()
@@ -1496,29 +1527,21 @@ class MonsterDictionaryUI:
         header.pack(fill="x")
         header.pack_propagate(False)
         name = self.localized_name(record.get("names", {}), record.get("id", ""))
-        name_label = tk.Label(header, text=name, bg=HEADER, fg="#ffe09a", font=("Noto Sans KR", 13, "bold"), padx=14)
+        name_label = tk.Label(header, text=name, bg=HEADER, fg="#ffe09a", font=(current_font_family(), 13, "bold"), padx=14)
         name_label.pack(side="left", fill="y")
-        habitat_title = tk.Label(header, text=text["other_maps"], bg=HEADER, fg=TEXT, font=("Noto Sans KR", 9), padx=14)
+        habitat_title = tk.Label(header, text=text["other_maps"], bg=HEADER, fg=TEXT, font=(current_font_family(), 9), padx=14)
         habitat_title.pack(side="right", fill="y")
         modal_drag = {"value": None}
 
-        def start_modal_drag(event):
-            modal_drag["value"] = event.x_root, event.y_root, modal.winfo_x(), modal.winfo_y()
 
-        def drag_modal(event):
-            if modal_drag["value"]:
-                sx, sy, wx, wy = modal_drag["value"]
-                modal.geometry(f"+{wx + event.x_root - sx}+{wy + event.y_root - sy}")
 
-        for widget in (header, name_label, habitat_title):
-            widget.bind("<ButtonPress-1>", start_modal_drag)
-            widget.bind("<B1-Motion>", drag_modal)
+        bind_modal_drag(modal, (header, name_label, habitat_title))
         content = tk.Frame(outer, bg=PANEL, padx=14, pady=12)
         content.pack(fill="both", expand=True)
         close_button = tk.Button(
             content, text=text["close"], command=self.dismiss_habitats,
             bg="#3b3022", fg="#f3d68f", activebackground=HEADER, activeforeground="#fff4d2",
-            relief="flat", bd=0, padx=14, pady=6, font=("Noto Sans KR", 9, "bold"), cursor="hand2",
+            relief="flat", bd=0, padx=14, pady=6, font=(current_font_family(), 9, "bold"), cursor="hand2",
         )
         close_button.pack(side="bottom", fill="x", pady=(10, 0))
         list_frame = tk.Frame(content, bg=BG, highlightbackground=HEADER, highlightthickness=1)
@@ -1526,7 +1549,7 @@ class MonsterDictionaryUI:
         habitat_list = tk.Listbox(
             list_frame, bg=BG, fg=TEXT, selectbackground=HEADER, selectforeground="#fff1c9",
             relief="flat", bd=0, highlightthickness=0, activestyle="none",
-            font=("Noto Sans KR", 10), cursor="hand2",
+            font=(current_font_family(), 10), cursor="hand2",
         )
         habitat_scroll = ttk.Scrollbar(
             list_frame, orient="vertical", command=habitat_list.yview,

@@ -1,8 +1,10 @@
 from __future__ import annotations
+from godinavi.ui_fonts import current_font_family
 
 import json
 import os
 import threading
+from modal_window import bind_modal_drag
 import tkinter as tk
 from datetime import date, timedelta
 from pathlib import Path
@@ -13,7 +15,23 @@ from config_store import load_section, save_section
 from .window_attachment import attach_above
 
 
-TEXTS = {
+TEXTS = {'ZH': {'title': '地圖資料更新',
+     'current': '目前地圖版本',
+     'latest': '最新地圖版本',
+     'size': '下載大小',
+     'checking': '正在檢查地圖更新…',
+     'latest_status': '地圖已是最新版本。',
+     'available': '有新的地圖資料。',
+     'downloading': '正在下載地圖資料…',
+     'installed': '地圖更新完成。',
+     'failed': '無法檢查或安裝地圖更新。',
+     'update': '更新',
+     'later': '稍後',
+     'retry': '重試',
+     'close': '關閉',
+     'prompt_message': '有新的地圖與怪物資料。\n要立即下載嗎？',
+     'prompt_yes': '是',
+     'prompt_tomorrow': '明天再提醒'},
     "KR": {
         "title": "지도 데이터 업데이트", "current": "현재 지도 버전", "latest": "최신 지도 버전",
         "size": "다운로드 크기", "checking": "업데이트를 확인하고 있습니다...",
@@ -265,28 +283,26 @@ class MapUpdateUI:
         frame.pack(fill="both", expand=True)
         header = tk.Frame(frame, bg="#5a4932")
         header.pack(fill="x", pady=(0, 12))
-        self.labels["title"] = tk.Label(header, bg="#5a4932", fg="#ffe09a", anchor="w", padx=12, pady=9, font=("Noto Sans KR", 13, "bold"))
+        self.labels["title"] = tk.Label(header, bg="#5a4932", fg="#ffe09a", anchor="w", padx=12, pady=9, font=(current_font_family(), 13, "bold"))
         self.labels["title"].pack(side="left", fill="x", expand=True)
-        tk.Button(header, text="×", command=self.close, bg="#5a4932", fg="#ffffff", activebackground="#6b5537", activeforeground="#ffffff", relief="flat", bd=0, padx=12, font=("Noto Sans KR", 13, "bold")).pack(side="right", fill="y")
-        for widget in (header, self.labels["title"]):
-            widget.bind("<ButtonPress-1>", self._start_drag)
-            widget.bind("<B1-Motion>", self._drag)
+        tk.Button(header, text="×", command=self.close, bg="#5a4932", fg="#ffffff", activebackground="#6b5537", activeforeground="#ffffff", relief="flat", bd=0, padx=12, font=(current_font_family(), 13, "bold")).pack(side="right", fill="y")
+        bind_modal_drag(win, (header, self.labels["title"]))
         for key in ("current", "latest", "size"):
             row = tk.Frame(frame, bg="#17130f")
             row.pack(fill="x", pady=3)
-            self.labels[key + "_name"] = tk.Label(row, bg="#17130f", fg="#bda982", anchor="w", width=19, font=("Noto Sans KR", 9))
+            self.labels[key + "_name"] = tk.Label(row, bg="#17130f", fg="#bda982", anchor="w", width=19, font=(current_font_family(), 9))
             self.labels[key + "_name"].pack(side="left")
-            self.labels[key] = tk.Label(row, bg="#2a2118", fg="#fff1c9", anchor="w", padx=9, pady=4, width=24, font=("Noto Sans KR", 9, "bold"))
+            self.labels[key] = tk.Label(row, bg="#2a2118", fg="#fff1c9", anchor="w", padx=9, pady=4, width=24, font=(current_font_family(), 9, "bold"))
             self.labels[key].pack(side="left", fill="x", expand=True)
-        self.labels["status"] = tk.Label(frame, bg="#17130f", fg="#f1e5c7", anchor="w", justify="left", wraplength=410, pady=12, font=("Noto Sans KR", 9))
+        self.labels["status"] = tk.Label(frame, bg="#17130f", fg="#f1e5c7", anchor="w", justify="left", wraplength=410, pady=12, font=(current_font_family(), 9))
         self.labels["status"].pack(fill="x")
         self.progress_canvas = tk.Canvas(frame, height=14, bg="#2a2118", highlightthickness=1, highlightbackground="#5a4932")
         self.progress_canvas.pack(fill="x", pady=(0, 12))
         buttons = tk.Frame(frame, bg="#17130f")
         buttons.pack(fill="x")
-        self.primary_button = tk.Button(buttons, relief="flat", bg="#6b5537", fg="#fff1c9", activebackground="#806846", activeforeground="#ffffff", padx=18, pady=6, font=("Noto Sans KR", 9, "bold"))
+        self.primary_button = tk.Button(buttons, relief="flat", bg="#6b5537", fg="#fff1c9", activebackground="#806846", activeforeground="#ffffff", padx=18, pady=6, font=(current_font_family(), 9, "bold"))
         self.primary_button.pack(side="right")
-        self.secondary_button = tk.Button(buttons, command=self.close, relief="flat", bg="#2a2118", fg="#f1e5c7", activebackground="#443422", activeforeground="#ffffff", padx=18, pady=6, font=("Noto Sans KR", 9))
+        self.secondary_button = tk.Button(buttons, command=self.close, relief="flat", bg="#2a2118", fg="#f1e5c7", activebackground="#443422", activeforeground="#ffffff", padx=18, pady=6, font=(current_font_family(), 9))
         self.secondary_button.pack(side="right", padx=(0, 7))
         win.update_idletasks()
         self._center_window()
@@ -306,13 +322,7 @@ class MapUpdateUI:
         if owner:
             attach_above(self.window, owner, max(0, x), max(0, y))
 
-    def _start_drag(self, event):
-        self.drag_origin = event.x_root, event.y_root, self.window.winfo_x(), self.window.winfo_y()
 
-    def _drag(self, event):
-        if self.drag_origin:
-            sx, sy, wx, wy = self.drag_origin
-            self.window.geometry(f"+{wx + event.x_root - sx}+{wy + event.y_root - sy}")
 
     def close(self):
         if self.window and self.window.winfo_exists():

@@ -20,12 +20,31 @@ from v2_settings import backup_settings, migrate_legacy_settings, prune_settings
 from v2_updater_engine import TransactionalInstaller, UpdateCancelled, load_installation, required_components
 from v2_wait import wait_for_pid
 from app_update_checker import v2_history_text
+from patch_note_history import fetch_history
 
 
 LEGACY_BACKUP_DIR = ".godinavi-v1-backup"
 
 
-TEXT = {
+TEXT = {'ZH': {'title': 'GodiNavi 3 更新',
+     'description': '從 {current} 更新至 {target}。',
+     'current': '目前版本',
+     'target': '目標版本',
+     'components': '元件',
+     'changes': '更新內容',
+     'ready': '正在準備更新…',
+     'update': '開始更新',
+     'cancel': '取消更新',
+     'cancelling': '正在取消更新並還原先前狀態…',
+     'cancelled': '已取消更新並還原先前狀態。',
+     'restart': '完成更新並重新啟動',
+     'restart_old': '重新啟動 GodiNavi',
+     'close': '關閉',
+     'done': '更新完成。',
+     'failed': '更新失敗。',
+     'file': '目前檔案',
+     'overall': '整體進度',
+     'downloading': '下載中'},
     "KR": {"title": "가디내비 3 업데이트", "description": "{current}에서 {target}(으)로 업데이트합니다.", "current": "현재 버전", "target": "대상 버전", "components": "업데이트 구성요소", "changes": "변경 내용", "ready": "업데이트를 준비하고 있습니다…", "update": "업데이트 시작", "cancel": "업데이트 중단", "cancelling": "업데이트를 중단하고 기존 상태로 복구하고 있습니다…", "cancelled": "업데이트가 중단되었으며 기존 상태로 복구되었습니다.", "restart": "업데이트 완료 및 재시작", "restart_old": "GodiNavi 재시작", "close": "닫기", "done": "업데이트가 완료되었습니다.", "failed": "업데이트에 실패했습니다.", "file": "현재 파일", "overall": "전체 진행률", "downloading": "다운로드 중"},
     "JP": {"title": "ガディナビ 3 アップデート", "description": "{current}から{target}へアップデートします。", "current": "現在のバージョン", "target": "対象バージョン", "components": "更新コンポーネント", "changes": "変更内容", "ready": "アップデートを準備しています…", "update": "アップデート開始", "cancel": "アップデート中止", "cancelling": "アップデートを中止し、以前の状態に戻しています…", "cancelled": "アップデートを中止し、以前の状態に戻しました。", "restart": "アップデート完了・再起動", "restart_old": "GodiNaviを再起動", "close": "閉じる", "done": "アップデートが完了しました。", "failed": "アップデートに失敗しました。", "file": "現在のファイル", "overall": "全体の進行状況", "downloading": "ダウンロード中"},
     "EN": {"title": "GodiNavi 3 Update", "description": "Updating from {current} to {target}.", "current": "Current version", "target": "Target version", "components": "Components", "changes": "Changes", "ready": "Preparing the update…", "update": "Start update", "cancel": "Cancel update", "cancelling": "Cancelling the update and restoring the previous state…", "cancelled": "The update was cancelled and the previous state was restored.", "restart": "Finish update and restart", "restart_old": "Restart GodiNavi", "close": "Close", "done": "The update completed.", "failed": "The update failed.", "file": "Current file", "overall": "Overall progress", "downloading": "Downloading"},
@@ -151,7 +170,7 @@ class UpdaterWindow:
             manifest = validate_manifest(fetch_json(channel["manifestUrl"]))
             if manifest["channel"] != channel["channel"]:
                 raise ValueError("Channel and manifest do not match.")
-            history = validate_history(fetch_json(manifest["historyUrl"]))
+            history = fetch_history(manifest["historyUrl"], fetch_json)
             current = load_installation(self.args.install_root)
             names = required_components(manifest, current)
             self.events.put(("loaded", channel, manifest, history, current, names))

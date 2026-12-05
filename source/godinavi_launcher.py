@@ -14,7 +14,7 @@ def run():
         parser = argparse.ArgumentParser()
         parser.add_argument("--equipment-catalog", action="store_true")
         parser.add_argument("--project-dir", required=True)
-        parser.add_argument("--language", choices=("KR", "JP", "EN"), default="KR")
+        parser.add_argument("--language", choices=("KR", "JP", "EN", "ZH"), default="KR")
         args = parser.parse_args()
         from godinavi.armor_catalog_host import ensure_catalog_stdio, run_catalog_process
         ensure_catalog_stdio()

@@ -1,3 +1,4 @@
+from godinavi.ui_fonts import current_font_family
 import time
 import tkinter as tk
 
@@ -15,7 +16,7 @@ TEXT = "#f1e5c7"
 MUTED = "#bda982"
 
 
-TEXTS = {
+TEXTS = {'ZH': {'window_title': 'GodiNavi 教學', 'close': '關閉', 'mark_all_read': '全部標為已讀', 'read': '已讀', 'unread': '未讀'},
     "KR": {
         "window_title": "가디내비 튜토리얼",
         "close": "닫기",
@@ -39,7 +40,7 @@ TEXTS = {
     },
 }
 
-NOTICE_TEXTS = {
+NOTICE_TEXTS = {'ZH': {'title': '教學通知', 'message': '冒險手冊已新增教學。\n請查看新功能的說明。', 'never_show': '不再顯示', 'close': '關閉'},
     "KR": {
         "title": "튜토리얼 안내",
         "message": "모험수첩에 튜토리얼이 추가되었습니다.\n새로운 기능에 대한 설명을 확인해주세요.",
@@ -64,12 +65,12 @@ NOTICE_TEXTS = {
 TUTORIALS = (
     {
         "id": "Tutorial_001_intro",
-        "titles": {
+        "titles": {'ZH': '教學',
             "KR": "튜토리얼",
             "JP": "チュートリアル",
             "EN": "Tutorial",
         },
-        "contents": {
+        "contents": {'ZH': '現在提供以 GodiNavi 新功能為主的使用教學。\n未來會陸續新增教學內容。\n不會僅為新增教學而發布更新。\n\n「全部標為已讀」會將所有未讀教學標為已讀。\n此操作無法復原。',
             "KR": (
                 "가디내비의 사용법을 신규기능 위주로 설명하는 튜토리얼이 생겼습니다.\n"
                 "여기에 조금씩 튜토리얼을 추가해갈 예정입니다.\n"
@@ -98,20 +99,20 @@ TUTORIALS = (
     },
     {
         "id": "Tutorial_002_monsteroverlay",
-        "titles": {
+        "titles": {'ZH': '怪物浮動清單',
             "KR": "몬스터 오버레이",
             "JP": "モンスターオーバーレイ",
             "EN": "Monster Overlay",
         },
         "blocks": (
             {"image": "icons/godinavi/encyclopedia.jpg", "max_width": 75, "max_height": 70},
-            {"text": {
+            {"text": {'ZH': '怪物圖鑑已新增浮動清單功能。',
                 "KR": "몬스터 사전에 몬스터 오버레이 기능을 추가했습니다.",
                 "JP": "モンスター図鑑にモンスターオーバーレイ機能を追加しました。",
                 "EN": "A monster overlay feature has been added to the Monster Compendium.",
             }},
             {"image": "tutorials/tutorial_002_overlay_enable.png"},
-            {"text": {
+            {"text": {'ZH': '在狩獵區域開啟浮動清單後，\n會在 Godius 視窗上顯示\n該區域怪物的摘要資訊。',
                 "KR": (
                     "사냥터에서 오버레이를 활성화 할 경우\n"
                     "해당 사냥터의 몬스터 정보를 요약한 오버레이가\n"
@@ -129,7 +130,7 @@ TUTORIALS = (
                 ),
             }},
             {"image": "tutorials/tutorial_002_overlay_edit.png"},
-            {"text": {
+            {"text": {'ZH': '在浮動清單上按滑鼠右鍵進入編輯模式。\n可移動、調整大小及透明度。\n再次按右鍵或點選鎖頭即可結束編輯。',
                 "KR": (
                     "오버레이는 오른클릭으로 수정모드로 진입하며\n"
                     "수정모드에서 이동 및 크기조절, 투명도 조절이 가능합니다.\n"
@@ -149,19 +150,19 @@ TUTORIALS = (
                 ),
             }},
             {"image": "tutorials/tutorial_002_overlay_tooltip.png"},
-            {"text": {
+            {"text": {'ZH': '將游標移到怪物上，\n即可查看摘要提示。',
                 "KR": "몬스터에 마우스를 올리면 요약정보를\n툴팁으로 확인 가능합니다.",
                 "JP": "モンスターにマウスを合わせると、\n概要をツールチップで確認できます。",
                 "EN": "Hover over a monster to view\nits summary in a tooltip.",
             }},
             {"image": "tutorials/tutorial_002_overlay_pk_border.png"},
-            {"text": {
+            {"text": {'ZH': '位於 PK 區域時，邊框會顯示為紅色。',
                 "KR": "PK존일 경우 테두리가 빨갛게 표시됩니다.",
                 "JP": "PKゾーンでは枠が赤く表示されます。",
                 "EN": "In a PK zone, the border is displayed in red.",
             }},
             {"image": "tutorials/tutorial_002_overlay_vertical.png"},
-            {"text": {
+            {"text": {'ZH': '在編輯模式中按「直向」可將清單改為直向排列。\n從 v2.1.2 起，也可將此視窗放在 Godius 視窗外。',
                 "KR": (
                     "수정모드에서 세로 버튼을 누르면 리스트를 세로로 정렬할 수 있습니다.\n"
                     "또한 v2.1.2부터 해당 오버레이를 가디우스 창 밖에도 배치할 수 있습니다."
@@ -179,14 +180,14 @@ TUTORIALS = (
     },
     {
         "id": "Tutorial_003_pk_minimap",
-        "titles": {
+        "titles": {'ZH': 'PK 區域小地圖',
             "KR": "PK존의 미니맵",
             "JP": "PKゾーンのミニマップ",
             "EN": "PK Zone Minimap",
         },
         "blocks": (
             {"image": "icons/godinavi/map.jpg", "max_width": 75, "max_height": 70},
-            {"text": {
+            {"text": {'ZH': '進入 PK 區域時，小地圖邊框會變紅，\n右上角也會出現 PK 區域警告。',
                 "KR": (
                     "PK존에 진입시 미니맵의 테두리가 붉게 변하며\n"
                     "우측 상단에 PK존 알림을 표시해줍니다."
@@ -201,7 +202,7 @@ TUTORIALS = (
                 ),
             }},
             {"image": "tutorials/tutorial_003_pk_minimap.png"},
-            {"text": {
+            {"text": {'ZH': '這項設定主要為新手提供提醒。\n若不需要，可從地圖圖示將其關閉。',
                 "KR": (
                     "초보자용 설정이므로, 필요없으실 경우\n"
                     "지도아이콘에서 비활성화 할 수 있습니다."
@@ -219,14 +220,14 @@ TUTORIALS = (
     },
     {
         "id": "Tutorial_004_clock_alarm",
-        "titles": {
+        "titles": {'ZH': '時鐘與鬧鐘設定',
             "KR": "시계와 알람설정",
             "JP": "時計とアラーム設定",
             "EN": "Clock and Alarm Settings",
         },
         "blocks": (
             {"image": "icons/godinavi/encyclopedia.jpg", "max_width": 75, "max_height": 70},
-            {"text": {
+            {"text": {'ZH': '從冒險手冊開啟時鐘，\n即可顯示與電腦目前時間同步的時鐘。',
                 "KR": (
                     "모험수첩에서 시계 표시를 활성화할 경우\n"
                     "사용자 PC의 현재 시각에 맞춘 시계를 표시합니다."
@@ -241,7 +242,7 @@ TUTORIALS = (
                 ),
             }},
             {"image": "tutorials/tutorial_003_clock_edit.png"},
-            {"text": {
+            {"text": {'ZH': '在時鐘上按右鍵可調整大小、透明度及位置。\n左鍵點選鎖頭或再次按右鍵即可鎖定。',
                 "KR": (
                     "시계를 우클릭하면 크기, 투명도, 위치 등을 조절할 수 있습니다.\n"
                     "잠그려면 자물쇠를 좌클릭하거나 시계를 다시 우클릭하세요."
@@ -256,7 +257,7 @@ TUTORIALS = (
                 ),
             }},
             {"image": "tutorials/tutorial_003_alarm_settings.png"},
-            {"text": {
+            {"text": {'ZH': '最多可設定五個鬧鐘，時間使用 24 小時制\n（例如下午 4 點為 16:00）。勾選「開啟」後按「關閉」即可啟用。\n也可加入簡短備註。',
                 "KR": (
                     "알람은 최대 5개까지 설정할 수 있습니다.\n"
                     "24시간 체계로 설정합니다. (예: 오후 4시 = 16시)\n"
@@ -276,7 +277,7 @@ TUTORIALS = (
                 ),
             }},
             {"image": "tutorials/tutorial_003_alarm_ringing.png"},
-            {"text": {
+            {"text": {'ZH': '到達設定時間時，鬧鐘會響起，\n並顯示你輸入的備註。',
                 "KR": (
                     "설정한 시각이 되면 알람이 울리며,\n"
                     "메모에 입력한 내용도 함께 표시됩니다."
@@ -291,7 +292,7 @@ TUTORIALS = (
                 ),
             }},
             {"image": "tutorials/tutorial_003_alarm_snooze.png"},
-            {"text": {
+            {"text": {'ZH': '按「+5 分鐘」可暫停鈴聲並開始五分鐘倒數。\n倒數結束後，鬧鐘會再次響起。\n按「停止」會結束鬧鐘並取消「開啟」勾選。\n下次使用時，請重新啟用。',
                 "KR": (
                     "+5min 버튼을 누르면 알람이 잠시 멈추고 5분간 카운트다운합니다.\n"
                     "5분이 지나면 알람이 다시 울립니다.\n"
@@ -315,14 +316,14 @@ TUTORIALS = (
     },
     {
         "id": "Tutorial_005_stopwatch_exp",
-        "titles": {
+        "titles": {'ZH': '計時器與經驗值計算',
             "KR": "스톱워치와 경험치 계산기",
             "JP": "ストップウォッチと経験値計算機",
             "EN": "Stopwatch and EXP Calculator",
         },
         "blocks": (
             {"image": "icons/godinavi/encyclopedia.jpg", "max_width": 75, "max_height": 70},
-            {"text": {
+            {"text": {'ZH': '開啟時鐘後，以左鍵點選時鐘，\n即可在「計時器」分頁使用倒數功能。',
                 "KR": (
                     "시계를 활성화한 후 좌클릭하면 스톱워치 탭에서\n"
                     "스톱워치 기능을 사용할 수 있습니다."
@@ -337,7 +338,7 @@ TUTORIALS = (
                 ),
             }},
             {"image": "tutorials/tutorial_004_stopwatch_settings.png"},
-            {"text": {
+            {"text": {'ZH': '在此視窗設定倒數時間。開啟浮動視窗後，\n會顯示小型計時器。按右鍵後即可移動、\n調整大小及透明度。',
                 "KR": (
                     "이 창에서 카운트할 시간을 설정합니다.\n"
                     "오버레이를 활성화하면 오른클릭으로 이동, 크기와 투명도를 조절할 수 있는\n"
@@ -355,7 +356,7 @@ TUTORIALS = (
                 ),
             }},
             {"image": "tutorials/tutorial_004_stopwatch_overlay.png"},
-            {"text": {
+            {"text": {'ZH': '使用「開始」、「暫停」、「停止」控制主視窗設定的倒數。\n開啟最後 5 秒提醒時，會在最後五秒播放語音倒數。',
                 "KR": (
                     "시작, 일시정지, 중단 버튼으로 메인 창에서 설정한 시간의\n"
                     "카운트다운을 조작할 수 있습니다.\n"
@@ -372,7 +373,7 @@ TUTORIALS = (
                 ),
             }},
             {"image": "tutorials/tutorial_004_exp_tracking.png"},
-            {"text": {
+            {"text": {'ZH': '經驗值追蹤會記錄計時器開始時辨識到的經驗值，\n並在倒數結束時再次讀取，以計算期間獲得的經驗值百分比。',
                 "KR": (
                     "경험치 측정을 활성화하면 스톱워치 시작 시점의 경험치를 기억한 뒤\n"
                     "종료 시점의 경험치를 다시 읽어옵니다.\n"
@@ -389,7 +390,7 @@ TUTORIALS = (
                 ),
             }},
             {"image": "tutorials/tutorial_004_exp_region.png"},
-            {"text": {
+            {"text": {'ZH': '使用「設定範圍」指定 OCR 區域。如上圖所示，\n將完整的經驗值百分比放入範圍後，按右側的完成按鈕。',
                 "KR": (
                     "영역 설정에서 OCR 인식 범위를 지정해야 합니다.\n"
                     "위 스크린샷처럼 경험치 퍼센트 숫자 전체가 들어오도록 설정하세요.\n"
@@ -406,13 +407,13 @@ TUTORIALS = (
                 ),
             }},
             {"image": "tutorials/tutorial_004_exp_recognized.png"},
-            {"text": {
+            {"text": {'ZH': '辨識正常時，讀取值會與角色目前的經驗值相同。',
                 "KR": "정상적으로 인식되면 현재 캐릭터 경험치와 인식된 경험치가 동일하게 표시됩니다.",
                 "JP": "正常に認識されると、現在のキャラクター経験値と認識値が同じ値で表示されます。",
                 "EN": "When recognition works correctly, the recognized value matches your character's current EXP.",
             }},
             {"image": "tutorials/tutorial_004_character_info.png"},
-            {"text": {
+            {"text": {'ZH': '請注意：至少在開始計時及結束前，必須開啟角色資訊視窗。\n最後 5 秒提醒可協助掌握時機。',
                 "KR": (
                     "주의: 적어도 시작 시점과 종료 직전에는 위 스크린샷처럼\n"
                     "내 캐릭터 정보창이 열려 있어야 합니다.\n"
@@ -429,7 +430,7 @@ TUTORIALS = (
                 ),
             }},
             {"image": "tutorials/tutorial_004_live_gain.png"},
-            {"text": {
+            {"text": {'ZH': '若測量期間持續開啟角色資訊視窗，\n也能如上圖即時查看獲得的經驗值。',
                 "KR": (
                     "측정하는 동안 캐릭터 정보창을 계속 열어두면\n"
                     "위와 같이 획득한 경험치를 실시간으로 확인할 수도 있습니다."
@@ -444,7 +445,7 @@ TUTORIALS = (
                 ),
             }},
             {"image": "tutorials/tutorial_004_exp_meter.png"},
-            {"text": {
+            {"text": {'ZH': '經驗值計量表於 v2.1.2 加入。\n開啟後，會在計時器運作時顯示即時每小時經驗值獲取率。',
                 "KR": (
                     "v2.1.2부터 경험치 미터기가 추가되었습니다.\n"
                     "활성화하면 스톱워치 사용 중 실시간으로 시간당 경험치 획득 효율을 표시합니다."
@@ -459,7 +460,7 @@ TUTORIALS = (
                 ),
             }},
             {"image": "tutorials/tutorial_004_exp_meter_overlay.png"},
-            {"text": {
+            {"text": {'ZH': '一起追求最高效率吧！',
                 "KR": "극한의 효율을 향해 달려봅시다!!",
                 "JP": "限界まで効率を追求してみましょう！！",
                 "EN": "Let's push for maximum efficiency!!",
@@ -468,20 +469,20 @@ TUTORIALS = (
     },
     {
         "id": "Tutorial_006_buff_manual_mode",
-        "titles": {
+        "titles": {'ZH': '增益計時器手動模式',
             "KR": "버프 타이머의 수동모드",
             "JP": "バフタイマーの手動モード",
             "EN": "Buff Timer Manual Mode",
         },
         "blocks": (
             {"image": "icons/godinavi/buff_timer.jpg", "max_width": 75, "max_height": 70},
-            {"text": {
+            {"text": {'ZH': '你也可以手動啟動增益計時器。',
                 "KR": "버프 타이머를 수동으로 시작할 수 있습니다.",
                 "JP": "バフタイマーを手動で開始できます。",
                 "EN": "You can start the buff timer manually.",
             }},
             {"image": "tutorials/tutorial_006_buff_manual_mode.png"},
-            {"text": {
+            {"text": {'ZH': '在工具列的「增益效果計時器」選單中開啟「手動啟動模式」。\n開啟後的操作如下。\n\n1. 左鍵連按兩下增益計時器：開始 600 秒冰增益倒數，或停止目前的倒數。\n2. 右鍵連按兩下增益計時器：開始 600 秒火增益倒數，或停止目前的倒數。\n3. Shift + S：開始 600 秒冰增益倒數，或停止目前的倒數。\n4. Shift + D：開始 600 秒火增益倒數，或停止目前的倒數。',
                 "KR": (
                     "툴바의 버프타이머 메뉴에서 수동시작모드를 활성화 해주십시오.\n"
                     "활성화 하면 이하의 내용대로 동작합니다.\n\n"
@@ -507,7 +508,7 @@ TUTORIALS = (
                     "4. Shift + D: start a 600-second fire buff countdown or stop the current countdown."
                 ),
             }},
-            {"text": {
+            {"text": {'ZH': 'Shift + S 或 D 與移動按鍵重疊，可能同時移動角色。\n這些快捷鍵以操作方便為優先；若不方便，請改用滑鼠連按兩下。',
                 "KR": (
                     "Shift + S 또는 D의 경우 이동키와 겹쳐서 캐릭터가 움직일 수 있으나\n"
                     "사용성을 보다 우선한 관계로, 불편하신 분들은 더블클릭으로 작동 부탁드립니다."
@@ -521,7 +522,7 @@ TUTORIALS = (
                     "These shortcuts prioritize ease of use. If this is inconvenient, please use double-clicks instead."
                 ),
             }},
-            {"text": {
+            {"text": {'ZH': 'GodiNavi 並未與 Godius 深度整合。\n在手動模式下於聊天中輸入大寫 S 或 D，\n可能意外啟動或停止倒數。',
                 "KR": (
                     "가디내비는 가디우스와 깊게 연동된 프로그램이 아닌 관계로\n"
                     "이용중 채팅에 대문자 S 또는 대문자 D를 입력하시면 의도치 않게\n"
@@ -539,7 +540,7 @@ TUTORIALS = (
                 ),
             }},
             {"image": "tutorials/tutorial_006_buff_manual_settings.png"},
-            {"text": {
+            {"text": {'ZH': '若想使用其他組合鍵，\n可在增益計時器的\n「手動啟動模式按鍵設定」中自訂。',
                 "KR": (
                     "기본 키 조합이 마음에 들지 않으시다면\n"
                     "버프타이머 수동시작모드 키 설정메뉴를 통해\n"
@@ -559,46 +560,46 @@ TUTORIALS = (
         ),
     },
     {'id': 'Tutorial_007_auto_ocr',
-     'titles': {'KR': 'OCR 영역 자동지정', 'JP': 'OCR領域の自動設定', 'EN': 'Automatic OCR Regions'},
+     'titles': {'ZH': '自動 OCR 範圍', 'KR': 'OCR 영역 자동지정', 'JP': 'OCR領域の自動設定', 'EN': 'Automatic OCR Regions'},
      'blocks': ({'image': 'icons/godinavi/settings.jpg', 'max_width': 75, 'max_height': 70},
-                {'text': {'KR': 'OCR 영역이 자동으로 설정됩니다. 게임 창 크기가 바뀌면 그에 맞춰 인식 영역도 자동으로 조정됩니다.',
+                {'text': {'ZH': 'OCR 範圍現在會自動設定。調整遊戲視窗大小時，辨識範圍也會隨之調整。', 'KR': 'OCR 영역이 자동으로 설정됩니다. 게임 창 크기가 바뀌면 그에 맞춰 인식 영역도 자동으로 조정됩니다.',
                           'JP': 'OCR領域は自動で設定されます。ゲームウィンドウのサイズを変更すると、それに合わせて認識領域も自動で調整されます。',
                           'EN': 'OCR regions are now set automatically. When you resize the game window, the '
                                 'recognition regions adjust to match.'}},
                 {'image': 'tutorials/tutorial_007_auto_ocr.png'},
-                {'text': {'KR': '설정에서 이미지와 같이 수동 OCR 영역 지정이 꺼져 있으면 자동 인식 모드입니다. 내용이 제대로 인식되지 않는다면 이 옵션을 켜고, 기존 '
+                {'text': {'ZH': '若設定中如圖顯示「手動 OCR 範圍：關閉」，代表自動辨識已啟用。若文字辨識不正常，可開啟此選項，像舊版 GodiNavi 一樣手動調整 OCR 範圍。', 'KR': '설정에서 이미지와 같이 수동 OCR 영역 지정이 꺼져 있으면 자동 인식 모드입니다. 내용이 제대로 인식되지 않는다면 이 옵션을 켜고, 기존 '
                                 '가디내비처럼 OCR 영역을 직접 조정해 주세요.',
                           'JP': '設定で画像のように「手動OCR領域指定」がオフになっている場合は、自動認識モードです。内容が正しく認識されない場合は、この設定をオンにして、従来のガディナビと同じようにOCR領域を手動で調整してください。',
                           'EN': 'If Settings shows Manual OCR regions : off, as in the image, automatic '
                                 'recognition is enabled. If text is not being recognized correctly, turn this '
                                 'option on and adjust the OCR regions manually, just as in previous versions of '
                                 'GodiNavi.'}},
-                {'text': {'KR': '자동 지정 상태에서 OCR 영역 조정 모드에 들어가면 현재 인식 중인 영역을 확인할 수 있습니다. 이때는 영역을 이동하거나 크기를 변경할 수 '
+                {'text': {'ZH': '在自動模式下開啟 OCR 範圍調整時，只會顯示目前範圍供確認，無法移動或調整大小。', 'KR': '자동 지정 상태에서 OCR 영역 조정 모드에 들어가면 현재 인식 중인 영역을 확인할 수 있습니다. 이때는 영역을 이동하거나 크기를 변경할 수 '
                                 '없습니다.',
                           'JP': '自動設定中にOCR領域の調整モードを開くと、現在の認識領域を確認できます。この状態では、領域の移動やサイズ変更はできません。',
                           'EN': 'Opening OCR region adjustment mode while automatic mode is enabled shows the '
                                 'current recognition regions for reference only. You cannot move or resize '
                                 'them.'}})},
     {'id': 'Tutorial_008_map_features',
-     'titles': {'KR': '지도기능 강화', 'JP': '地図機能の強化', 'EN': 'Enhanced Map Features'},
+     'titles': {'ZH': '地圖功能更新', 'KR': '지도기능 강화', 'JP': '地図機能の強化', 'EN': 'Enhanced Map Features'},
      'blocks': ({'image': 'icons/godinavi/map.jpg', 'max_width': 75, 'max_height': 70},
-                {'text': {'KR': '지도 기능을 새롭게 개선했습니다.',
+                {'text': {'ZH': '地圖功能已全面更新。', 'KR': '지도 기능을 새롭게 개선했습니다.',
                           'JP': '地図機能を一新しました。',
                           'EN': 'The map features have been revamped.'}},
                 {'image': 'tutorials/tutorial_008_map_menu.png'},
-                {'text': {'KR': '지도 아이콘의 메뉴에서 지도 설정을 누르면 지도 위의 표시를 원하는 대로 설정할 수 있습니다.\n'
+                {'text': {'ZH': '從地圖圖示選單開啟「地圖設定」，即可自訂地圖顯示內容。\n可調整出入口標籤、設施標籤及其他顯示選項。', 'KR': '지도 아이콘의 메뉴에서 지도 설정을 누르면 지도 위의 표시를 원하는 대로 설정할 수 있습니다.\n'
                                 '입구 라벨이나 시설 라벨 등 다양한 표시를 조절할 수 있습니다.',
                           'JP': '地図アイコンのメニューから「地図設定」を開くと、地図上の表示を自由に設定できます。\n出入口や施設のラベルなど、さまざまな表示を調整できます。',
                           'EN': 'Open Map settings from the map icon menu to customize what appears on the map.\n'
                                 'You can adjust entrance labels, facility labels, and other display options.'}},
                 {'image': 'tutorials/tutorial_008_map_settings.png'},
-                {'text': {'KR': '지도 아이콘의 메뉴에서 시설 표시 기능을 켜면, 마을에서 각 시설의 위치를 표시하는 버튼이 미니맵 위에 나타납니다.',
+                {'text': {'ZH': '在地圖圖示選單開啟「設施標記」後，進入城鎮時，小地圖上方會出現設施按鈕。點選按鈕即可顯示城鎮設施的位置。', 'KR': '지도 아이콘의 메뉴에서 시설 표시 기능을 켜면, 마을에서 각 시설의 위치를 표시하는 버튼이 미니맵 위에 나타납니다.',
                           'JP': '地図アイコンのメニューで施設の位置表示をオンにすると、町では各施設の位置を表示するボタンがミニマップの上に表示されます。',
                           'EN': 'Turn on Facility markers from the map icon menu to show buttons above the '
                                 'minimap while in town. Use these buttons to display the locations of town '
                                 'facilities.'}},
                 {'image': 'tutorials/tutorial_008_facilities.png'},
-                {'text': {'KR': '시설은 한 번에 한 종류만 표시할 수 있습니다.',
+                {'text': {'ZH': '一次只能顯示一種設施。', 'KR': '시설은 한 번에 한 종류만 표시할 수 있습니다.',
                           'JP': '施設は一度に1種類だけ表示できます。',
                           'EN': 'Only one type of facility can be displayed at a time.'}})},
 
@@ -692,7 +693,7 @@ class TutorialUI:
         header.pack_propagate(False)
         title = tk.Label(
             header, text=text["title"], bg=HEADER, fg="#ffe09a", anchor="w",
-            padx=14, font=("Noto Sans KR", 11, "bold"), cursor="fleur",
+            padx=14, font=(current_font_family(), 11, "bold"), cursor="fleur",
         )
         title.pack(fill="both", expand=True)
         content = tk.Frame(outer, bg=BG, padx=18, pady=18)
@@ -706,19 +707,19 @@ class TutorialUI:
             self.notice_icon = None
         tk.Label(
             content, text=text["message"], bg=BG, fg=TEXT, justify="left", anchor="w",
-            font=("Noto Sans KR", 10),
+            font=(current_font_family(), 10),
         ).pack(side="left", fill="both", expand=True)
         footer = tk.Frame(outer, bg=PANEL, padx=12, pady=10)
         footer.pack(fill="x")
         tk.Button(
             footer, text=text["close"], command=lambda: self.close_notice(False),
             bg="#3b3022", fg="#f3d68f", activebackground=HEADER, activeforeground="#fff4d2",
-            relief="flat", bd=0, padx=18, pady=6, font=("Noto Sans KR", 9, "bold"), cursor="hand2",
+            relief="flat", bd=0, padx=18, pady=6, font=(current_font_family(), 9, "bold"), cursor="hand2",
         ).pack(side="right")
         tk.Button(
             footer, text=text["never_show"], command=lambda: self.close_notice(True),
             bg="#6b5537", fg="#fff1c9", activebackground="#806846", activeforeground="#ffffff",
-            relief="flat", bd=0, padx=16, pady=6, font=("Noto Sans KR", 9), cursor="hand2",
+            relief="flat", bd=0, padx=16, pady=6, font=(current_font_family(), 9), cursor="hand2",
         ).pack(side="right", padx=(0, 8))
 
         def bounds():
@@ -770,7 +771,7 @@ class TutorialUI:
         header.pack_propagate(False)
         header_label = tk.Label(
             header, text=text["window_title"], bg=HEADER, fg="#ffe09a",
-            anchor="w", padx=14, font=("Noto Sans KR", 12, "bold"), cursor="fleur",
+            anchor="w", padx=14, font=(current_font_family(), 12, "bold"), cursor="fleur",
         )
         header_label.pack(fill="both", expand=True)
 
@@ -787,14 +788,14 @@ class TutorialUI:
         self.listbox = tk.Listbox(
             left, bg=PANEL, fg=TEXT, selectbackground=HEADER, selectforeground="#fff1c9",
             relief="flat", bd=0, highlightthickness=0, activestyle="none",
-            font=("Noto Sans KR", 10), exportselection=False, cursor="hand2",
+            font=(current_font_family(), 10), exportselection=False, cursor="hand2",
         )
         self.listbox.pack(fill="both", expand=True, padx=8, pady=8)
         self.listbox.bind("<<ListboxSelect>>", self.on_list_selected)
 
         self.title_label = tk.Label(
             right, text="", bg=PANEL, fg="#ffe09a", anchor="w",
-            padx=18, pady=14, font=("Noto Sans KR", 13, "bold"),
+            padx=18, pady=14, font=(current_font_family(), 13, "bold"),
         )
         self.title_label.pack(fill="x")
         content_frame = tk.Frame(right, bg=PANEL)
@@ -806,14 +807,14 @@ class TutorialUI:
         self.content_text = tk.Text(
             content_frame, bg=PANEL, fg=TEXT, wrap="word", relief="flat", bd=0,
             highlightthickness=0, padx=0, pady=0, cursor="arrow",
-            font=("Noto Sans KR", 10), spacing1=1, spacing3=1,
+            font=(current_font_family(), 10), spacing1=1, spacing3=1,
             yscrollcommand=content_scrollbar.set,
         )
         self.content_label = self.content_text
         content_scrollbar.configure(command=self.content_text.yview)
         content_scrollbar.pack(side="right", fill="y")
         self.content_text.pack(side="left", fill="both", expand=True)
-        self.content_text.tag_configure("body", foreground=TEXT, font=("Noto Sans KR", 10))
+        self.content_text.tag_configure("body", foreground=TEXT, font=(current_font_family(), 10))
         self.content_text.configure(state="disabled")
         self.content_text.bind("<Configure>", self.schedule_content_render, add="+")
 
@@ -822,13 +823,13 @@ class TutorialUI:
         close_button = tk.Button(
             footer, text=text["close"], command=self.close,
             bg="#3b3022", fg="#f3d68f", activebackground=HEADER, activeforeground="#fff4d2",
-            relief="flat", bd=0, padx=18, pady=6, font=("Noto Sans KR", 9, "bold"), cursor="hand2",
+            relief="flat", bd=0, padx=18, pady=6, font=(current_font_family(), 9, "bold"), cursor="hand2",
         )
         close_button.pack(side="right")
         self.mark_all_button = tk.Button(
             footer, text=text["mark_all_read"], command=self.mark_all_read,
             bg="#6b5537", fg="#fff1c9", activebackground="#806846", activeforeground="#ffffff",
-            relief="flat", bd=0, padx=16, pady=6, font=("Noto Sans KR", 9, "bold"), cursor="hand2",
+            relief="flat", bd=0, padx=16, pady=6, font=(current_font_family(), 9, "bold"), cursor="hand2",
         )
         self.mark_all_button.pack(side="right", padx=(0, 8))
 
