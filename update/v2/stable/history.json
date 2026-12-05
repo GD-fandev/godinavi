@@ -17,33 +17,24 @@
       "publishedAt": "2026-12-05T07:01:27Z",
       "changes": {
         "KR": {
-          "summary": "가디내비 3.1.0",
+          "summary": "가디내비",
           "details": [
-            "[새로운 기능]",
-            "번체 중국어 지원\n게임의 공식 번체 표기를 반영해 지도·몬스터·장비 데이터를 번역하고, 전체 UI와 튜토리얼에 번체 중국어를 추가했습니다.\n번체 중국어 화면 인식(OCR)과 전용 글꼴을 지원합니다. 앞으로 제공되는 패치노트도 번체 중국어로 확인할 수 있습니다.\n최초 실행 시 Windows 표시 언어에 맞춰 언어를 자동 선택합니다. 설정에서 언어를 변경할 수 있으며, 선택한 언어는 다음 실행에도 유지됩니다. 번체 중국어는 청록색 ‘TW’로 표시됩니다.",
-            "[최적화]",
-            "연금술 계산기 반응성 개선\n‘개수’와 ‘묶음’ 탭을 전환할 때 버튼과 입력 화면이 늦게 표시되던 현상을 줄이고, 계산 결과 갱신 속도를 개선했습니다.",
-            "창 드래그 및 화면 반응성 개선\n여러 기능을 함께 사용하는 동안 창을 드래그하면 마우스를 뒤늦게 따라오던 현상을 줄였습니다.\n화면 인식, 버프 확인, 시계와 내구도 경고 갱신에 따른 끊김을 줄였습니다."
+            "[새로운 기능]\n\n  • 번체 중국어 지원\n      · 게임의 공식 번체 표기를 반영해 지도·몬스터·장비 데이터를 번역하고, 전체 UI와 튜토리얼에 번체 중국어를 추가했습니다.\n      · 번체 중국어 화면 인식(OCR)과 전용 글꼴을 지원합니다. 앞으로 제공되는 패치노트도 번체 중국어로 확인할 수 있습니다.\n      · 최초 실행 시 Windows 표시 언어에 맞춰 언어를 자동 선택합니다. 설정에서 언어를 변경할 수 있으며, 선택한 언어는 다음 실행에도 유지됩니다. 번체 중국어는 청록색 ‘TW’로 표시됩니다.\n",
+            "[최적화]\n\n  • 연금술 계산기 반응성 개선\n      · ‘개수’와 ‘묶음’ 탭을 전환할 때 버튼과 입력 화면이 늦게 표시되던 현상을 줄이고, 계산 결과 갱신 속도를 개선했습니다.\n\n  • 창 드래그 및 화면 반응성 개선\n      · 여러 기능을 함께 사용하는 동안 창을 드래그하면 마우스를 뒤늦게 따라오던 현상을 줄였습니다.\n      · 화면 인식, 버프 확인, 시계와 내구도 경고 갱신에 따른 끊김을 줄였습니다.\n"
           ]
         },
         "JP": {
-          "summary": "ガディナビ 3.1.0",
+          "summary": "ガディナビ",
           "details": [
-            "[新機能]",
-            "繁体字中国語への対応\nゲームの公式繁体字表記に基づいてマップ・モンスター・装備データを翻訳し、すべてのUIとチュートリアルに繁体字中国語を追加しました。\n繁体字中国語の画面認識（OCR）と専用フォントに対応しました。今後のパッチノートも繁体字中国語で確認できます。\n初回起動時はWindowsの表示言語に合わせて言語を自動選択します。設定から言語を変更でき、選択した言語は次回起動時にも維持されます。繁体字中国語は青緑色の「TW」で表示されます。",
-            "[最適化]",
-            "錬金術シミュレーターの応答性向上\n「個数単位」と「束単位」のタブ切り替え時にボタンや入力欄の表示が遅れる現象を軽減し、計算結果の更新速度を改善しました。",
-            "ウィンドウのドラッグと画面の応答性向上\n複数の機能を同時に使用しているとき、ドラッグしたウィンドウがマウスの動きに遅れて追従する現象を軽減しました。\n画面認識、バフの確認、時計や耐久度警告の更新に伴う動作の引っかかりを軽減しました。"
+            "[新機能]\n\n  • 繁体字中国語への対応\n      · ゲームの公式繁体字表記に基づいてマップ・モンスター・装備データを翻訳し、すべてのUIとチュートリアルに繁体字中国語を追加しました。\n      · 繁体字中国語の画面認識（OCR）と専用フォントに対応しました。今後のパッチノートも繁体字中国語で確認できます。\n      · 初回起動時はWindowsの表示言語に合わせて言語を自動選択します。設定から言語を変更でき、選択した言語は次回起動時にも維持されます。繁体字中国語は青緑色の「TW」で表示されます。\n",
+            "[最適化]\n\n  • 錬金術シミュレーターの応答性向上\n      · 「個数単位」と「束単位」のタブ切り替え時にボタンや入力欄の表示が遅れる現象を軽減し、計算結果の更新速度を改善しました。\n\n  • ウィンドウのドラッグと画面の応答性向上\n      · 複数の機能を同時に使用しているとき、ドラッグしたウィンドウがマウスの動きに遅れて追従する現象を軽減しました。\n      · 画面認識、バフの確認、時計や耐久度警告の更新に伴う動作の引っかかりを軽減しました。\n"
           ]
         },
         "EN": {
-          "summary": "GodiNavi 3.1.0",
+          "summary": "GodiNavi",
           "details": [
-            "[New Features]",
-            "Traditional Chinese Support\nTranslated map, monster, and equipment data using the game’s official Traditional Chinese terminology, and added Traditional Chinese to the entire UI and all tutorials.\nAdded Traditional Chinese screen recognition (OCR) and a dedicated font. Future patch notes will also be available in Traditional Chinese.\nOn first launch, the language is selected automatically based on your Windows display language. You can change it in Settings, and your choice is saved for future launches. Traditional Chinese is shown as “TW” with a teal badge.",
-            "[Optimizations]",
-            "Alchemy Simulator Responsiveness\nReduced delays in displaying buttons and input fields when switching between the “Item count” and “Stack unit” tabs, and improved calculation result refresh speed.",
-            "Window Dragging and UI Responsiveness\nReduced the lag between mouse movement and dragged windows when using multiple features at the same time.\nReduced stuttering caused by screen recognition, buff checks, and updates to the clock and durability warnings."
+            "[New Features]\n\n  • Traditional Chinese Support\n      · Translated map, monster, and equipment data using the game’s official Traditional Chinese terminology, and added Traditional Chinese to the entire UI and all tutorials.\n      · Added Traditional Chinese screen recognition (OCR) and a dedicated font. Future patch notes will also be available in Traditional Chinese.\n      · On first launch, the language is selected automatically based on your Windows display language. You can change it in Settings, and your choice is saved for future launches. Traditional Chinese is shown as “TW” with a teal badge.\n",
+            "[Optimizations]\n\n  • Alchemy Simulator Responsiveness\n      · Reduced delays in displaying buttons and input fields when switching between the “Item count” and “Stack unit” tabs, and improved calculation result refresh speed.\n\n  • Window Dragging and UI Responsiveness\n      · Reduced the lag between mouse movement and dragged windows when using multiple features at the same time.\n      · Reduced stuttering caused by screen recognition, buff checks, and updates to the clock and durability warnings.\n"
           ]
         }
       }
