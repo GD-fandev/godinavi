@@ -20,7 +20,21 @@ from v2_modal_window import bind_modal_drag, modal_font_family, place_modal
 from v2_updater_app import history_text, language
 
 
-BRIDGE_TEXT = {
+BRIDGE_TEXT = {'ZH': {'window_title': 'GodiNavi 1.x → 2.x',
+     'heading': 'GodiNavi 2 移轉',
+     'description': '移轉至新的元件架構，並保留原有設定。',
+     'checking': '正在檢查更新資訊…',
+     'target': '安裝目標：{client}／內容 {content}',
+     'downloading': '正在下載 Updater v2… {percent}%',
+     'file_progress': '目前檔案：{name}  {percent}%',
+     'overall_progress': '整體進度：{current}/{total}',
+     'continue': '開始更新',
+     'cancel_update': '取消更新',
+     'cancelling': '正在取消更新…',
+     'cancelled': '已取消更新。',
+     'close': '關閉',
+     'cancel': '取消',
+     'error': '無法準備 V2 安裝。'},
     "KR": {
         "window_title": "GodiNavi 1.x → 2.x",
         "heading": "GodiNavi 2 마이그레이션",

@@ -1,3 +1,5 @@
+from godinavi.ui_fonts import current_font_family
+from languages import language_badge
 import tkinter as tk
 import tkinter.font as tkfont
 from collections.abc import Callable
@@ -26,25 +28,25 @@ FLYOUT_HEADER_HEIGHT = 34
 FLYOUT_ROW_HEIGHT = 36
 FLYOUT_ROWS = 3
 
-DOCK_EDIT_TEXTS = {
+DOCK_EDIT_TEXTS = {'ZH': '::  透明度（滑鼠滾輪）',
     "KR": "::  투명도 (휠 상하)",
     "JP": "::  透明度（ホイール上下）",
     "EN": "::  Opacity (mouse wheel)",
 }
 
-DOCK_EDIT_COLLAPSED_TEXTS = {
+DOCK_EDIT_COLLAPSED_TEXTS = {'ZH': '⠿  移動區域 · 拖曳\n滑鼠滾輪 · 調整大小',
     "KR": "⠿  이동 영역 · 드래그\n마우스 휠 · 크기 조절",
     "JP": "⠿  移動エリア · ドラッグ\nマウスホイール · サイズ調整",
     "EN": "⠿  Move area · Drag\nMouse wheel · Resize",
 }
 
-DOCK_EDIT_COLLAPSED_VERTICAL_TEXTS = {
+DOCK_EDIT_COLLAPSED_VERTICAL_TEXTS = {'ZH': '移  大\n動  小\n·  ·\n拖  滾\n曳  輪',
     "KR": "이  크\n동  기\n·  ·\n드  휠\n래    \n그    ",
     "JP": "移  サ\n動  イ\n·  ズ\nド  ·\nラ  ホ\nッ  イ\nグ  ｜\n    ル",
     "EN": "M  S\nO  I\nV  Z\nE  E\n·  ·\nD  W\nR  H\nA  E\nG  E\n   L",
 }
 
-DOCK_EDIT_VERTICAL_TEXTS = {
+DOCK_EDIT_VERTICAL_TEXTS = {'ZH': '⠿\n移\n動\n·\n拖\n曳\n\n大\n小\n·\n滾\n輪',
     "KR": "⠿\n이\n동\n·\n드\n래\n그\n\n크\n기\n·\n휠",
     "JP": "⠿\n移\n動\n・\nド\nラ\nッ\nグ\n\nサ\nイ\nズ\n・\nホ\nイ\n｜\nル",
     "EN": "⠿\nM\nO\nV\nE\n\nS\nI\nZ\nE\n·\nW\nH\nE\nE\nL",
@@ -180,7 +182,7 @@ class OverlayDock:
             padx=16,
             pady=8,
             cursor="fleur",
-            font=("Noto Sans KR", 9, "bold"),
+            font=(current_font_family(), 9, "bold"),
         )
         self.button_frame = tk.Frame(self.frame, bg=TRANSPARENT)
         self.button_frame.pack(fill="both", expand=True)
@@ -201,7 +203,7 @@ class OverlayDock:
             fg=TEXT,
             padx=8,
             pady=4,
-            font=("Noto Sans KR", 9),
+            font=(current_font_family(), 9),
         )
         self.status.pack(padx=1, pady=1)
         self.status_window.withdraw()
@@ -225,7 +227,7 @@ class OverlayDock:
         window.configure(bg=GOLD)
         label = tk.Label(
             window, text=DOCK_EDIT_TEXTS[self.ui_language], bg="#5a4932", fg="#fff1c9",
-            anchor="w", padx=8, pady=4, cursor="fleur", font=("Noto Sans KR", 8, "bold"),
+            anchor="w", padx=8, pady=4, cursor="fleur", font=(current_font_family(), 8, "bold"),
         )
         label.pack(fill="both", expand=True, padx=1, pady=1)
         label.bind("<ButtonPress-1>", self._start_drag)
@@ -519,7 +521,7 @@ class OverlayDock:
             padx=5 if collapsed_vertical else 6 if vertical else 8 if collapsed_horizontal else 16,
             pady=5 if self.collapsed else 8,
             justify="center",
-            font=("MS Gothic", 9, "bold") if collapsed_vertical else ("Noto Sans KR", 9, "bold"),
+            font=(current_font_family() if self.ui_language == "ZH" else "MS Gothic", 9, "bold") if collapsed_vertical else (current_font_family(), 9, "bold"),
         )
         if self._window_exists(self.edit_header_window):
             self.edit_header_window.winfo_children()[0].configure(text=DOCK_EDIT_TEXTS[self.ui_language])
@@ -612,7 +614,7 @@ class OverlayDock:
 
     def _draw_state_badge(self, image: Image.Image, state: bool | str):
         draw = ImageDraw.Draw(image)
-        label = str(state) if isinstance(state, str) else ("ON" if state else "OFF")
+        label = language_badge(state) if isinstance(state, str) else ("ON" if state else "OFF")
         font_size = max(8, round(9 * self.icon_scale))
         try:
             font = ImageFont.truetype("arialbd.ttf", font_size)
@@ -630,7 +632,7 @@ class OverlayDock:
         right = left + badge_width
         top = bottom - badge_height
         if isinstance(state, str):
-            fill, outline = {
+            fill, outline = {'ZH': ('#134E4A', '#5EEAD4'),
                 "KR": ("#245b92", "#b9dcff"),
                 "JP": ("#a52d33", "#ffd1d1"),
                 "EN": ("#151515", "#ffffff"),
@@ -639,7 +641,8 @@ class OverlayDock:
             fill = "#256b3b" if state else "#762f2b"
             outline = "#8ee6a5" if state else "#ef9a91"
         draw.rounded_rectangle((left, top, right, bottom), radius=3, fill=fill, outline=outline, width=1)
-        draw.text((left + pad_x, top + pad_y - text_box[1]), label, font=font, fill="#ffffff")
+        draw.text((left + pad_x, top + pad_y - text_box[1]), label, font=font,
+                  fill="#5EEAD4" if state == "ZH" else "#ffffff")
 
     def _draw_alert_badge(self, image: Image.Image, label):
         if isinstance(label, tuple) and len(label) == 2:

@@ -40,6 +40,8 @@ def clock_text(schedule, language):
         count = f'{minutes:02d}분 {seconds:02d}초' if active else f'{hours:02d}시 {minutes:02d}분 {seconds:02d}초'
         return f'현재 시각 (KST) {now:%H:%M}\n사신의 칼날 {"종료" if active else "시작"}까지 {count}'
     count = f'{minutes:02d}:{seconds:02d}' if active else f'{hours:02d}:{minutes:02d}:{seconds:02d}'
+    if language == 'ZH':
+        return f'目前時間 (KST) {now:%H:%M}\n距死神之刃{"結束" if active else "開始"} {count}'
     if language == 'JP':
         return f'現在時刻 (JST) {now:%H:%M}\n死神の刃 {"終了" if active else "開始"}まで {count}'
     return f'Current time (KST) {now:%H:%M}\nReaper’s Blade {"ends" if active else "starts"} in {count}'
@@ -50,9 +52,9 @@ def draw_clock(canvas, size, language, schedule):
     if getattr(canvas, '_world_clock_text', None) == text and canvas.find_withtag('world_clock_text'):
         return
     canvas._world_clock_text = text
+    family = {'ZH': 'Noto Sans TC', 'KR': 'Malgun Gothic', 'JP': 'Yu Gothic'}.get(language, 'Segoe UI')
+    font_size = max(11, min(22, round(size[0] / 100)))
     if not canvas.find_withtag('world_clock_text'):
-        family = {'KR': 'Malgun Gothic', 'JP': 'Yu Gothic'}.get(language, 'Segoe UI')
-        font_size = max(11, min(22, round(size[0] / 100)))
         canvas.create_text(size[0]-16, 14, text=text, anchor='ne', justify='right',
                            font=(family, -font_size, 'bold'), fill='#ffc45b' if schedule[1] else '#f4e7bc',
                            tags=('world_clock', 'world_clock_text'))
@@ -60,7 +62,7 @@ def draw_clock(canvas, size, language, schedule):
                                 tags=('world_clock', 'world_clock_bg'))
         canvas.tag_lower('world_clock_bg', 'world_clock_text')
     else:
-        canvas.itemconfigure('world_clock_text', text=text,
+        canvas.itemconfigure('world_clock_text', text=text, font=(family, -font_size, 'bold'),
                              fill='#ffc45b' if schedule[1] else '#f4e7bc')
     box = canvas.bbox('world_clock_text')
     if box:
@@ -68,7 +70,7 @@ def draw_clock(canvas, size, language, schedule):
 
 COLORS = {'belk': '#ff656d', 'taperi': '#769dff', 'neutral': '#f2f2f2',
           'field': '#d8e5a1', 'pk': '#ff8c80', 'free': '#ffc45b'}
-LEGEND = {
+LEGEND = {'zh-TW': ('貝爾克城鎮', '塔佩里城鎮', '中立城鎮', 'PK', '自由 PK'),
     'ko': ('벨크 마을', '타페리 마을', '중립 마을', 'PK', 'FREE PK'),
     'ja': ('ベルクの町', 'タペリの町', '中立の町', 'PK', 'FREE PK'),
     'en': ('Belk town', 'Taperi town', 'Neutral town', 'PK', 'FREE PK'),
@@ -89,11 +91,11 @@ def draw_overlay(canvas, layout, records, active_id, size, language, event_activ
     canvas.delete('world_labels')
     canvas.delete('world_current')
     canvas.delete('world_legend')
-    locale = {'KR': 'ko', 'JP': 'ja', 'EN': 'en'}.get(language, 'en')
+    locale = {'ZH': 'zh-TW', 'KR': 'ko', 'JP': 'ja', 'EN': 'en'}.get(language, 'en')
     width, height = size
     sx, sy = width / layout['size'][0], height / layout['size'][1]
     font_size = max(10, min(22, round(width / 105)))
-    family = {'ko': 'Malgun Gothic', 'ja': 'Yu Gothic', 'en': 'Segoe UI'}[locale]
+    family = {'zh-TW': 'Noto Sans TC', 'ko': 'Malgun Gothic', 'ja': 'Yu Gothic', 'en': 'Segoe UI'}[locale]
     font = tkfont.Font(root=canvas, family=family, size=-font_size, weight='bold')
     emoji = tkfont.Font(root=canvas, family='Segoe UI Emoji', size=-font_size)
     by_id = {r['id']: r for r in records}

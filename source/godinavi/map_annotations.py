@@ -11,13 +11,25 @@ def visible_destination(name, is_town):
     return not is_town or not any(term in name for term in EXCLUDED_TOWN_DESTINATIONS)
 
 
+def draw_party_name(draw, position, text, fill):
+    """Pillow has no font fallback; mixed player names need script-specific fonts."""
+    x, y = position
+    for character in text:
+        point = ord(character)
+        locale = ('ko' if 0xAC00 <= point <= 0xD7AF or 0x1100 <= point <= 0x11FF or 0x3130 <= point <= 0x318F
+                  else 'ja' if 0x3040 <= point <= 0x30FF else 'zh-TW')
+        font = label_font(13, locale, 400)
+        draw.text((x, y), character, fill=fill, font=font, stroke_width=2, stroke_fill="#001820")
+        x += font.getlength(character)
+
+
 @lru_cache(maxsize=16)
 def label_font(size, locale='ko', weight=600):
     import sys
     engine = sys.modules.get('map_engine')
     bundle = getattr(engine, 'BUNDLE_DIR', Path(__file__).resolve().parents[2] / 'private/content-source/runtime')
     fonts = bundle / 'assets/fonts'
-    filename = {'ja':'notosansjp-variablefont_wght.ttf','ko':'notosanskr-variablefont_wght.ttf','en':'notosans-variablefont_wdth,wght.ttf'}.get(locale,'notosansjp-variablefont_wght.ttf')
+    filename = {'zh-TW': 'notosanstc-variablefont_wght.ttf', 'ja':'notosansjp-variablefont_wght.ttf','ko':'notosanskr-variablefont_wght.ttf','en':'notosans-variablefont_wdth,wght.ttf'}.get(locale,'notosansjp-variablefont_wght.ttf')
     candidates = [fonts/filename, Path('C:/Windows/Fonts/malgun.ttf')]
     for path in candidates:
         if path.is_file():

@@ -150,6 +150,8 @@ def run_catalog_process(project_dir, language):
     import config_store
     import modal_window
     from . import armor_catalog_ui
+    from .ui_fonts import register_bundled_fonts, apply_tk_default_fonts
+    from v2_runtime_assets import installed_data_root, materialize_runtime_assets
 
     ensure_catalog_stdio()
     if os.name == 'nt':
@@ -191,6 +193,10 @@ def run_catalog_process(project_dir, language):
     armor_catalog_ui.save_section = modal_window.save_section = save_section_remote
     root = tk.Tk()
     root.withdraw()
+    data_root = installed_data_root() if getattr(sys, 'frozen', False) else None
+    bundle = materialize_runtime_assets(data_root) if data_root else Path(project_dir) / 'private/content-source/runtime'
+    register_bundled_fonts(bundle / 'assets/fonts')
+    apply_tk_default_fonts(root, language)
     current_language = [language]
     ui = armor_catalog_ui.ArmorCatalogUI(root, project_dir, lambda: current_language[0])
     original_close = ui.close
@@ -232,6 +238,7 @@ def run_catalog_process(project_dir, language):
                 report_state()
             elif command.get('action') == 'open':
                 current_language[0] = command.get('language', current_language[0])
+                apply_tk_default_fonts(root, current_language[0])
                 ui.open()
                 report_state()
         root.after(20, poll_commands)

@@ -29,7 +29,7 @@ OrtInferSession._init_sess_opts = staticmethod(_low_cpu_session_options)
 
 
 class PaddleOcrBackend:
-    LANGUAGES = {
+    LANGUAGES = {'zh-TW': LangRec.CHINESE_CHT,
         "ko": LangRec.KOREAN,
         "ja": LangRec.JAPAN,
         "en": LangRec.EN,
@@ -105,7 +105,7 @@ class PaddleOcrBackend:
     def recognize_multilingual(self, name_image, coordinate_image):
         name_results = {
             language_key: self.recognize(name_image, language_key)
-            for language_key in ("ko", "ja", "en")
+            for language_key in ("ko", "ja", "en", "zh-TW")
         }
         coordinate_text = self.recognize(coordinate_image, "en")
         return name_results, coordinate_text

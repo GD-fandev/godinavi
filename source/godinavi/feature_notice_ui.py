@@ -3,7 +3,7 @@ import tkinter as tk
 from modal_window import activate_modal, bind_modal_drag, bind_modal_escape, modal_font_family, place_modal
 
 
-TEXTS = {
+TEXTS = {'ZH': {'title': 'GodiNavi 1.4.0 通知', 'message': '新的怪物圖鑑需要更新地圖。\n\n若尚未更新，請先安裝地圖更新，以確保怪物圖鑑正常運作。', 'confirm': '確定'},
     "KR": {
         "title": "GodiNavi 1.4.0 안내",
         "message": (

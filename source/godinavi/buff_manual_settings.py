@@ -65,7 +65,20 @@ def input_state(get_state):
     return keys, mods
 
 
-TEXTS = {
+TEXTS = {'ZH': {'title': '手動啟動模式按鍵設定',
+     'ice': '冰之結晶啟動鍵',
+     'fire': '火之結晶啟動鍵',
+     'seconds': '秒',
+     'reset': '預設值',
+     'apply': '套用並關閉',
+     'close': '關閉',
+     'hint': '點選按鍵按鈕後，按下組合鍵。也支援滑鼠中鍵及側鍵。',
+     'capture': '請按下組合鍵…',
+     'cancel': 'Esc：取消擷取',
+     'warning': 'GodiNavi 並未與 Godius 程式直接整合。\n簡單的組合鍵可能在聊天等日常操作時\n意外啟動或停止倒數。',
+     'invalid': '請選擇支援的組合鍵，並輸入 1 至 2,147,483,647 的整數秒數。',
+     'duplicate': '冰與火請使用不同的組合鍵。',
+     'reserved': '此組合鍵由作業系統保留，請選擇其他組合鍵。'},
     "KR": {
         "title": "수동시작모드 키설정", "ice": "얼음의 결정 시작 키", "fire": "불의 결정 시작 키", "seconds": "초",
         "reset": "초기설정", "apply": "적용 및 닫기", "close": "닫기",

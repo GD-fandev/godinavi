@@ -1,5 +1,6 @@
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 from desktop_capture import DesktopCapture
 from PIL import ImageGrab
@@ -17,10 +18,45 @@ class CaptureCoordinator:
         self.cached_at = 0.0
         self.camera = None
         self.backend = "Desktop Duplication"
+        self._requests = threading.RLock()
+        self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="screen-capture")
+        self._future = None
+        self._requested_rect = None
+        self._request_generation = 0
+        self._closed = False
         try:
             self.camera = DesktopCapture()
         except Exception:
             self.backend = "ImageGrab fallback"
+
+    def request_frame(self, client_rect):
+        """UI consumers poll a single capture job; they never wait on its lock."""
+        rect = tuple(int(value) for value in client_rect)
+        with self._requests:
+            if self._closed:
+                return None
+            result = None
+            age = float('inf')
+            if self._future is not None:
+                if not self._future.done():
+                    return None
+                try:
+                    if self._requested_rect == rect and self._future_generation == self._request_generation:
+                        result, captured_at = self._future.result()
+                        age = time.monotonic() - captured_at
+                        if age > 1.0:
+                            result = None
+                except Exception:
+                    pass
+            if result is None or age >= self.max_age_seconds:
+                self._requested_rect = rect
+                self._future_generation = self._request_generation
+                self._future = self._executor.submit(self._capture_requested, rect)
+            return result
+
+    def _capture_requested(self, rect):
+        frame = self.capture_client(rect)
+        return frame, time.monotonic()
 
     def capture_client(self, client_rect, max_age_seconds=None):
         rect = tuple(int(value) for value in client_rect)
@@ -63,12 +99,19 @@ class CaptureCoordinator:
             return frame
 
     def invalidate(self):
+        if hasattr(self, '_requests'):
+            with self._requests:
+                self._request_generation += 1
         with self.lock:
             self.cached_rect = None
             self.cached_frame = None
             self.cached_at = 0.0
 
     def close(self):
+        if hasattr(self, '_requests'):
+            with self._requests:
+                self._closed = True
+            self._executor.shutdown(wait=False, cancel_futures=True)
         with self.lock:
             camera, self.camera = self.camera, None
             self.invalidate()

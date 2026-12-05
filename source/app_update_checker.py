@@ -7,6 +7,7 @@ import urllib.request
 from pathlib import Path
 
 import certifi
+from patch_note_history import load_local_history, fetch_history
 
 
 from godinavi import __version__ as APP_VERSION
@@ -20,7 +21,7 @@ V2_SOURCE_CHANNEL = os.environ.get("GODINAVI_V2_SOURCE_CHANNEL", "stable").strip
 def v2_history_text(history, code):
     lines = []
     for entry in history["entries"]:
-        change = entry["changes"][code]
+        change = localized_patch_notes(entry["changes"], code)
         lines.append(f"[{entry['version']}] {change['summary']}")
         for detail in change["details"]:
             lines.append(detail if "\n" in detail else f"  • {detail}")
@@ -31,7 +32,7 @@ def v2_history_text(history, code):
 def v2_history_release_body(history):
     return "\n\n".join(
         f"<!-- {code} -->\n{v2_history_text(history, code)}"
-        for code in ("KR", "JP", "EN")
+        for code in ("KR", "JP", "EN", "TW")
     )
 
 
@@ -73,7 +74,7 @@ def load_source_v2_release(root=None):
     history_path = root / "update" / "v2" / channel / "history.json"
     try:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8-sig"))
-        history = json.loads(history_path.read_text(encoding="utf-8-sig"))
+        history = load_local_history(history_path)
         from v2_contracts import validate_history, validate_manifest
         manifest = validate_manifest(manifest)
         history = validate_history(history)
@@ -110,7 +111,7 @@ def fetch_latest_release(timeout=15):
         from v2_updater_engine import load_installation, required_components
         channel = validate_channel(config)
         manifest = validate_manifest(fetch_json(channel["manifestUrl"], timeout=timeout))
-        history = validate_history(fetch_json(manifest["historyUrl"], timeout=timeout))
+        history = fetch_history(manifest["historyUrl"], fetch_json, timeout=timeout)
         installation = load_installation(_install_dir())
         names = required_components(manifest, installation)
         return {
@@ -167,15 +168,21 @@ def is_newer_version(latest, current=APP_VERSION):
     return version_tuple(latest) > version_tuple(current)
 
 
+def localized_patch_notes(sections, language):
+    codes = ("TW", "ZH") if language in ("TW", "ZH", "zh-TW") else (language,)
+    return next((sections[code] for code in (*codes, "EN") if sections.get(code)),
+                next(iter(sections.values()), ""))
+
+
 def extract_patch_notes(body, language):
     text = str(body or "").replace("\r\n", "\n")
-    code = language if language in ("KR", "JP", "EN") else "EN"
+    code = language if language in ("KR", "JP", "EN", "ZH", "TW", "zh-TW") else "EN"
     sections = {}
-    marker = re.compile(r"<!--\s*(KR|JP|EN)\s*-->", re.IGNORECASE)
+    marker = re.compile(r"<!--\s*(KR|JP|EN|ZH|TW)\s*-->", re.IGNORECASE)
     matches = list(marker.finditer(text))
     for index, match in enumerate(matches):
         end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
         sections[match.group(1).upper()] = text[match.end():end].strip()
     if sections:
-        return sections.get(code) or sections.get("EN") or next(iter(sections.values()))
+        return localized_patch_notes(sections, code)
     return text.strip()

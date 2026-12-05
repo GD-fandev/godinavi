@@ -1,5 +1,7 @@
 from __future__ import annotations
+from godinavi.ui_fonts import current_font_family
 
+from modal_window import bind_modal_drag
 import tkinter as tk
 
 from modal_window import activate_modal, bind_modal_escape
@@ -48,7 +50,19 @@ MATERIAL_PRICES = {
     "염산": 40,
 }
 
-MEDICINE_NAMES = {
+MEDICINE_NAMES = {'ZH': {'해독약': '解毒劑',
+     '질병치료약': '疾病治療藥',
+     '독약': '中毒',
+     '석화치료약': '石化治療藥',
+     '칼기름': '刀油',
+     '강장제': '滋補劑',
+     '응급처치약': '急救藥',
+     '방패기름': '盾牌油',
+     '갑옷기름': '護甲油',
+     '힘의 약': '力量藥劑',
+     '불의 결정': '火之結晶',
+     '얼음의 결정': '冰之結晶',
+     '병균의 병': '病菌瓶'},
     "KR": {name: name for name in RECIPES},
     "JP": {
         "해독약": "解毒薬", "질병치료약": "病気治療薬", "독약": "毒薬", "석화치료약": "石化治療薬",
@@ -64,7 +78,16 @@ MEDICINE_NAMES = {
     },
 }
 
-MATERIAL_NAMES = {
+MATERIAL_NAMES = {'ZH': {'인삼': '人參',
+ '생선비늘': '魚鱗',
+ '박쥐털': '蝙蝠毛',
+ '유황': '硫磺',
+ '푸른곰팡이': '藍黴菌',
+ '효모': '酵母',
+ '기름': '油',
+ '양잿물': '鹼液',
+ '녹슨철가루': '鏽鐵粉',
+ '염산': '鹽酸'},
     "KR": {
         "인삼": "인삼", "생선비늘": "생선비늘", "박쥐털": "박쥐털", "유황": "유황", "푸른곰팡이": "푸른곰팡이",
         "효모": "효모", "기름": "기름", "양잿물": "양잿물", "녹슨철가루": "녹슨철가루", "염산": "염산",
@@ -80,7 +103,20 @@ MATERIAL_NAMES = {
     },
 }
 
-TEXTS = {
+TEXTS = {'ZH': {'title': '鍊金術模擬器',
+     'unit': '製作數量單位',
+     'count_mode': '個數',
+     'stack_mode': '組數',
+     'items': '製作物品',
+     'materials': '所需材料總計',
+     'selected': '已選物品',
+     'calculate': '計算',
+     'close': '關閉',
+     'reset': '重設內容',
+     'empty_materials': '請輸入數量',
+     'empty_selected': '尚未選擇物品',
+     'tonic_warning': '滋補劑每組為 10 個。',
+     'material_cost': '材料費 {cost:,} Lance'},
     "KR": {
         "title": "연금술 시뮬레이터", "unit": "제작 수량 단위", "count_mode": "개수 단위",
         "stack_mode": "묶음 단위", "items": "만들 물건", "materials": "필요한 총 재료",
@@ -138,6 +174,8 @@ def expand_crafting_amounts(amounts: dict[str, int], mode: str) -> dict[str, int
 
 def format_stack_count(count: int, language: str = "KR") -> str:
     stacks, remainder = divmod(count, STACK_SIZE)
+    if language == "ZH":
+        return f"{count:,} 個" + (f"（{stacks:,} 組" + (f" + {remainder:,} 個" if remainder else "") + "）" if stacks else "")
     if language == "JP":
         if stacks == 0:
             return f"{count:,}個"
@@ -160,6 +198,8 @@ def format_stack_count(count: int, language: str = "KR") -> str:
 def format_medicine_count(medicine: str, count: int, language: str = "KR") -> str:
     stack_size = medicine_stack_size(medicine)
     stacks, remainder = divmod(count, stack_size)
+    if language == "ZH":
+        return f"{count:,} 個" + (f"（{stacks:,} 組" + (f" + {remainder:,} 個" if remainder else "") + "）" if stacks else "")
     if language == "JP":
         if stacks == 0:
             return f"{count:,}個"
@@ -191,6 +231,7 @@ class AlchemyUI:
         self.mode = "count"
         self.amount_vars = {name: tk.StringVar(master=root, value="0") for name in RECIPES}
         self.adjust_frames: dict[str, tk.Frame] = {}
+        self.adjust_widgets = {}
         self.mode_buttons: dict[str, tk.Button] = {}
         self.material_rows: tk.Frame | None = None
         self.selected_rows: tk.Frame | None = None
@@ -208,6 +249,7 @@ class AlchemyUI:
             self.window.destroy()
             self.window = None
             self.adjust_frames.clear()
+            self.adjust_widgets.clear()
             self.mode_buttons.clear()
         if self.window and self.window.winfo_exists():
             self.window.deiconify()
@@ -231,26 +273,24 @@ class AlchemyUI:
         header.pack(fill="x", pady=(0, 10))
         title = tk.Label(
             header, text=text["title"], bg=HEADER, fg="#ffe09a",
-            anchor="w", padx=12, pady=9, font=("Noto Sans KR", 14, "bold"),
+            anchor="w", padx=12, pady=9, font=(current_font_family(), 14, "bold"),
         )
         title.pack(fill="x")
-        for widget in (header, title):
-            widget.bind("<ButtonPress-1>", self._start_drag)
-            widget.bind("<B1-Motion>", self._drag)
+        bind_modal_drag(win, (header, title))
 
         mode_bar = tk.Frame(frame, bg=BG)
         mode_bar.pack(fill="x", pady=(0, 9))
-        tk.Label(mode_bar, text=text["unit"], bg=BG, fg=MUTED, font=("Noto Sans KR", 10, "bold")).pack(side="left")
+        tk.Label(mode_bar, text=text["unit"], bg=BG, fg=MUTED, font=(current_font_family(), 10, "bold")).pack(side="left")
         for key, label in (("count", text["count_mode"]), ("stack", text["stack_mode"])):
             button = tk.Button(
                 mode_bar, text=label, command=lambda value=key: self._set_mode(value),
-                relief="flat", bd=0, padx=14, pady=5, font=("Noto Sans KR", 10, "bold"),
+                relief="flat", bd=0, padx=14, pady=5, font=(current_font_family(), 10, "bold"),
             )
             button.pack(side="left", padx=(8, 0))
             self.mode_buttons[key] = button
         tk.Label(
             mode_bar, text=text["tonic_warning"], bg=BG, fg=GOLD,
-            anchor="se", font=("Noto Sans KR", 9, "bold"),
+            anchor="se", font=(current_font_family(), 9, "bold"),
         ).pack(side="right", anchor="s", padx=(18, 2), pady=(0, 1))
         self._refresh_mode_buttons()
 
@@ -261,7 +301,7 @@ class AlchemyUI:
         results = tk.Frame(content, bg=PANEL, padx=9, pady=9, highlightbackground=HEADER, highlightthickness=1)
         results.pack(side="left", fill="both", expand=True)
 
-        tk.Label(inputs, text=text["items"], bg=PANEL, fg=BRIGHT, anchor="w", font=("Noto Sans KR", 11, "bold")).pack(fill="x", pady=(0, 5))
+        tk.Label(inputs, text=text["items"], bg=PANEL, fg=BRIGHT, anchor="w", font=(current_font_family(), 11, "bold")).pack(fill="x", pady=(0, 5))
         info_width = 180 if language == "EN" else (165 if language == "JP" else 150)
         for medicine, recipe in RECIPES.items():
             row = tk.Frame(inputs, bg=PANEL, width=500 + info_width - 150, height=32)
@@ -272,7 +312,7 @@ class AlchemyUI:
             info.pack_propagate(False)
             name_label = tk.Label(
                 info, text=MEDICINE_NAMES[language][medicine], bg=PANEL, fg=TEXT, anchor="w",
-                font=("Noto Sans KR", 10, "bold"),
+                font=(current_font_family(), 10, "bold"),
             )
             name_label.pack(fill="both", expand=True)
             recipe_text = ", ".join(f"{MATERIAL_NAMES[language][name]} {count}" for name, count in recipe.items())
@@ -287,15 +327,15 @@ class AlchemyUI:
         material_panel.pack(side="left", fill="both", expand=True, padx=(0, 5))
         selected_panel = tk.Frame(results, bg=PANEL)
         selected_panel.pack(side="left", fill="both", expand=True, padx=(5, 0))
-        tk.Label(material_panel, text=text["materials"], bg=PANEL, fg=BRIGHT, anchor="w", font=("Noto Sans KR", 11, "bold")).pack(fill="x")
+        tk.Label(material_panel, text=text["materials"], bg=PANEL, fg=BRIGHT, anchor="w", font=(current_font_family(), 11, "bold")).pack(fill="x")
         self.material_rows = tk.Frame(material_panel, bg=PANEL)
         self.material_rows.pack(fill="x", pady=(5, 0))
         self.material_cost_label = tk.Label(
             material_panel, bg=HEADER, fg="#ffe09a", anchor="e", padx=9, pady=6,
-            font=("Noto Sans KR", 10, "bold"),
+            font=(current_font_family(), 10, "bold"),
         )
         self.material_cost_label.pack(fill="x", pady=(7, 0))
-        tk.Label(selected_panel, text=text["selected"], bg=PANEL, fg=BRIGHT, anchor="w", font=("Noto Sans KR", 11, "bold")).pack(fill="x")
+        tk.Label(selected_panel, text=text["selected"], bg=PANEL, fg=BRIGHT, anchor="w", font=(current_font_family(), 11, "bold")).pack(fill="x")
         self.selected_rows = tk.Frame(selected_panel, bg=PANEL)
         self.selected_rows.pack(fill="x", pady=(5, 0))
         self._render_results({}, {})
@@ -305,17 +345,17 @@ class AlchemyUI:
         tk.Button(
             buttons, text=text["calculate"], command=self.calculate, relief="flat", bd=0,
             bg="#6b5537", fg=BRIGHT, activebackground="#806846", activeforeground="#ffffff",
-            padx=24, pady=7, font=("Noto Sans KR", 10, "bold"),
+            padx=24, pady=7, font=(current_font_family(), 10, "bold"),
         ).pack(side="right")
         tk.Button(
             buttons, text=text["close"], command=self.close, relief="flat", bd=0,
             bg=PANEL, fg=TEXT, activebackground=PANEL_HOVER, activeforeground="#ffffff",
-            padx=24, pady=7, font=("Noto Sans KR", 10),
+            padx=24, pady=7, font=(current_font_family(), 10),
         ).pack(side="right", padx=(0, 7))
         tk.Button(
             buttons, text=text["reset"], command=self.reset, relief="flat", bd=0,
             bg=PANEL, fg=TEXT, activebackground=PANEL_HOVER, activeforeground="#ffffff",
-            padx=18, pady=7, font=("Noto Sans KR", 10),
+            padx=18, pady=7, font=(current_font_family(), 10),
         ).pack(side="left")
 
         win.bind("<Return>", lambda _event: self.calculate())
@@ -342,25 +382,34 @@ class AlchemyUI:
 
     def _rebuild_adjusters(self):
         for medicine, frame in self.adjust_frames.items():
-            for child in frame.winfo_children():
-                child.destroy()
-            deltas = (-10, -5, -1, 1, 5, 10) if self.mode == "count" else (-1, 1)
-            for delta in deltas[: len(deltas) // 2]:
-                self._adjust_button(frame, medicine, delta).pack(side="left", padx=1)
-            entry = tk.Entry(
-                frame, textvariable=self.amount_vars[medicine], width=6, justify="center",
-                bg="#fff4d2", fg="#25190f", relief="flat", bd=0, font=("Noto Sans KR", 10, "bold"),
-            )
-            entry.pack(side="left", fill="y", padx=3)
-            for delta in deltas[len(deltas) // 2:]:
-                self._adjust_button(frame, medicine, delta).pack(side="left", padx=1)
+            pages = self.adjust_widgets.get(medicine)
+            if not pages or not pages["count"].winfo_exists():
+                pages = {}
+                for mode, deltas in (("count", (-10, -5, -1, 1, 5, 10)), ("stack", (-1, 1))):
+                    page = tk.Frame(frame, bg=PANEL)
+                    page.grid(row=0, column=0, sticky="nsew")
+                    pages[mode] = page
+                    for delta in deltas[:len(deltas) // 2]:
+                        self._adjust_button(page, medicine, delta).pack(side="left", padx=1)
+                    tk.Entry(
+                        page, textvariable=self.amount_vars[medicine], width=6, justify="center",
+                        bg="#fff4d2", fg="#25190f", relief="flat", bd=0,
+                        font=(current_font_family(), 10, "bold"),
+                    ).pack(side="left", fill="y", padx=3)
+                    for delta in deltas[len(deltas) // 2:]:
+                        self._adjust_button(page, medicine, delta).pack(side="left", padx=1)
+                frame.grid_rowconfigure(0, weight=1)
+                self.adjust_widgets[medicine] = pages
+            # Both layouts stay mapped. Raising a prepared page avoids mapping
+            # and laying out every native button again on each tab switch.
+            pages[self.mode].tkraise()
 
     def _adjust_button(self, parent, medicine: str, delta: int):
         return tk.Button(
             parent, text=f"{delta:+d}", command=lambda: self._adjust(medicine, delta),
             width=3 if abs(delta) < 10 else 4, relief="flat", bd=0,
             bg="#3b3022", fg=TEXT, activebackground="#6b5537", activeforeground="#ffffff",
-            font=("Noto Sans KR", 9, "bold"),
+            font=(current_font_family(), 9, "bold"),
         )
 
     def _adjust(self, medicine: str, delta: int):
@@ -395,7 +444,7 @@ class AlchemyUI:
         tip.configure(bg=GOLD)
         label = tk.Label(
             tip, text=text, bg="#2a2118", fg=BRIGHT, padx=9, pady=6,
-            font=("Noto Sans KR", 10), relief="flat", bd=0,
+            font=(current_font_family(), 10), relief="flat", bd=0,
         )
         label.pack(padx=1, pady=1)
         tip.update_idletasks()
@@ -413,29 +462,51 @@ class AlchemyUI:
     def _render_results(self, materials: dict[str, int], amounts: dict[str, int]):
         language = self.language()
         text = TEXTS[language]
-        self._clear_rows(self.material_rows)
-        self._clear_rows(self.selected_rows)
-        if materials:
-            for index, (name, count) in enumerate(sorted(materials.items())):
-                self._result_row(self.material_rows, MATERIAL_NAMES[language][name], format_stack_count(count, language), index)
-        else:
-            self._empty_row(self.material_rows, text["empty_materials"])
+        material_items = [
+            (MATERIAL_NAMES[language][name], format_stack_count(count, language))
+            for name, count in sorted(materials.items())
+        ]
+        selected_items = [
+            (MEDICINE_NAMES[language][name], format_medicine_count(name, count, language))
+            for name, count in amounts.items() if count
+        ]
+        self._update_result_rows(self.material_rows, material_items, text["empty_materials"])
+        self._update_result_rows(self.selected_rows, selected_items, text["empty_selected"])
         if self.material_cost_label:
-            self.material_cost_label.configure(
-                text=text["material_cost"].format(cost=calculate_material_cost(materials))
-            )
-        selected = [(name, count) for name, count in amounts.items() if count]
-        if selected:
-            for index, (name, count) in enumerate(selected):
-                self._result_row(self.selected_rows, MEDICINE_NAMES[language][name], format_medicine_count(name, count, language), index)
-        else:
-            self._empty_row(self.selected_rows, text["empty_selected"])
+            value = text["material_cost"].format(cost=calculate_material_cost(materials))
+            if self.material_cost_label.cget("text") != value:
+                self.material_cost_label.configure(text=value)
 
-    @staticmethod
-    def _clear_rows(frame):
-        if frame:
-            for child in frame.winfo_children():
-                child.destroy()
+    def _update_result_rows(self, parent, items, empty_text):
+        # Keep result widgets alive: destroying populated rows during a mode
+        # switch also tears down Tk font resources on the UI thread.
+        signature = (tuple(items), empty_text)
+        if getattr(parent, "_result_signature", None) == signature:
+            return
+        rows = getattr(parent, "_result_pool", [])
+        empty = getattr(parent, "_result_empty", None)
+        if empty is None:
+            empty = self._empty_row(parent, empty_text)
+            parent._result_empty = empty
+        for index, (name, value) in enumerate(items):
+            if index == len(rows):
+                rows.append(self._result_row(parent, name, value, index))
+            else:
+                row, name_label, value_label = rows[index]
+                if name_label.cget("text") != name:
+                    name_label.configure(text=name)
+                if value_label.cget("text") != value:
+                    value_label.configure(text=value)
+                row.grid()
+        for row, _, _ in rows[len(items):]:
+            row.grid_remove()
+        if items:
+            empty.grid_remove()
+        else:
+            empty.configure(text=empty_text)
+            empty.grid()
+        parent._result_pool = rows
+        parent._result_signature = signature
 
     @staticmethod
     def _result_row(parent, name: str, value: str, index: int):
@@ -443,13 +514,18 @@ class AlchemyUI:
         row.grid(row=index, column=0, sticky="ew", pady=1)
         row.pack_propagate(False)
         parent.grid_columnconfigure(0, minsize=400, weight=1)
-        tk.Label(row, text=name, width=18, bg="#211a14", fg=TEXT, anchor="w", padx=7, font=("Noto Sans KR", 10)).pack(side="left", fill="y")
-        tk.Label(row, text=value, bg="#211a14", fg=BRIGHT, anchor="w", padx=2, font=("Noto Sans KR", 10, "bold")).pack(side="left", fill="y")
+        name_label = tk.Label(row, text=name, width=18, bg="#211a14", fg=TEXT, anchor="w", padx=7, font=(current_font_family(), 10))
+        name_label.pack(side="left", fill="y")
+        value_label = tk.Label(row, text=value, bg="#211a14", fg=BRIGHT, anchor="w", padx=2, font=(current_font_family(), 10, "bold"))
+        value_label.pack(side="left", fill="y")
+        return row, name_label, value_label
 
     @staticmethod
     def _empty_row(parent, text: str):
         parent.grid_columnconfigure(0, minsize=400, weight=1)
-        tk.Label(parent, text=text, bg="#211a14", fg=MUTED, anchor="w", padx=7, pady=5, font=("Noto Sans KR", 10)).grid(row=0, column=0, sticky="ew")
+        label = tk.Label(parent, text=text, bg="#211a14", fg=MUTED, anchor="w", padx=7, pady=5, font=(current_font_family(), 10))
+        label.grid(row=0, column=0, sticky="ew")
+        return label
 
     def _place_window(self):
         if not self.window:
@@ -475,14 +551,7 @@ class AlchemyUI:
             self.window.lift()
         self.window.update_idletasks()
 
-    def _start_drag(self, event):
-        if self.window:
-            self.drag_origin = event.x_root, event.y_root, self.window.winfo_x(), self.window.winfo_y()
 
-    def _drag(self, event):
-        if self.window and self.drag_origin:
-            sx, sy, wx, wy = self.drag_origin
-            self.window.geometry(f"+{wx + event.x_root - sx}+{wy + event.y_root - sy}")
 
     def close(self):
         self._hide_tooltip()

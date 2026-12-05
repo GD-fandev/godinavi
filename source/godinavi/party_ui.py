@@ -1,3 +1,5 @@
+from godinavi.ui_fonts import current_font_family
+from modal_window import bind_modal_drag
 import tkinter as tk
 import ctypes
 import re
@@ -55,7 +57,7 @@ PARTY_MEMBER_COLORS = (
     "#F178B6", "#F06565", "#F49A45", "#D6DEE8",
 )
 PARTY_SELF_COLOR = "#FFE14A"
-PARTY_COLOR_NAMES = {
+PARTY_COLOR_NAMES = {'ZH': ('萊姆綠', '綠色', '薄荷綠', '青綠色', '天藍色', '藍色', '紫色', '洋紅色', '粉紅色', '紅色', '橘色', '銀色'),
     "KR": ("연두", "초록", "민트", "청록", "하늘", "파랑", "보라", "자주", "분홍", "빨강", "주황", "은백색"),
     "JP": ("黄緑", "緑", "ミント", "ターコイズ", "水色", "青", "紫", "マゼンタ", "ピンク", "赤", "オレンジ", "シルバー"),
     "EN": ("Lime", "Green", "Mint", "Turquoise", "Sky Blue", "Blue", "Violet", "Magenta", "Pink", "Red", "Orange", "Silver"),
@@ -64,28 +66,139 @@ PARTY_COLOR_NAMES = {
 JOBS = ("전사", "검투사", "성직자", "마법사", "도둑")
 SUB_JOBS = ("바드", "연금술사", "재봉사", "대장장이")
 NON_BUFF_SHARING_JOBS = frozenset(("성직자", "마법사"))
-JOB_LABELS = {
+JOB_LABELS = {'ZH': {'전사': '戰士', '검투사': '劍鬥士', '성직자': '神職者', '마법사': '魔法師', '도둑': '盜賊'},
     "KR": dict(zip(JOBS, JOBS)),
     "JP": {"전사": "戦士", "검투사": "剣闘士", "성직자": "聖職者", "마법사": "魔法使い", "도둑": "盗賊"},
     "EN": {"전사": "Warrior", "검투사": "Gladiator", "성직자": "Cleric", "마법사": "Mage", "도둑": "Thief"},
 }
-SUB_JOB_LABELS = {
+SUB_JOB_LABELS = {'ZH': {'바드': '吟遊詩人', '연금술사': '鍊金術師', '재봉사': '裁縫師', '대장장이': '鐵匠'},
     "KR": dict(zip(SUB_JOBS, SUB_JOBS)),
     "JP": {"바드": "バード", "연금술사": "錬金術師", "재봉사": "裁縫師", "대장장이": "鍛冶師"},
     "EN": {"바드": "Bard", "연금술사": "Alchemist", "재봉사": "Tailor", "대장장이": "Blacksmith"},
 }
-JOB_SHORT_LABELS = {
+JOB_SHORT_LABELS = {'ZH': {'전사': '戰', '검투사': '劍', '성직자': '神', '마법사': '魔', '도둑': '盜'},
     "KR": {"전사": "전", "검투사": "검", "성직자": "성", "마법사": "마", "도둑": "도"},
     "JP": {"전사": "戦", "검투사": "剣", "성직자": "聖", "마법사": "魔", "도둑": "盗"},
     "EN": {"전사": "W", "검투사": "G", "성직자": "C", "마법사": "M", "도둑": "T"},
 }
-SUB_JOB_SHORT_LABELS = {
+SUB_JOB_SHORT_LABELS = {'ZH': {'바드': '吟', '연금술사': '鍊', '재봉사': '裁', '대장장이': '鐵'},
     "KR": {"바드": "바", "연금술사": "연", "재봉사": "재", "대장장이": "대"},
     "JP": {"바드": "鳥", "연금술사": "錬", "재봉사": "裁", "대장장이": "鍛"},
     "EN": {"바드": "B", "연금술사": "A", "재봉사": "T", "대장장이": "BS"},
 }
 
-PARTY_TEXTS = {
+PARTY_TEXTS = {'ZH': {'party': '隊伍房間',
+     'create': '建立隊伍房間',
+     'join': '加入隊伍房間',
+     'leave': '離開隊伍房間',
+     'settings': '隊伍房間總覽',
+     'player_id': 'ID',
+     'player_hint': '用來辨識你的簡短名稱',
+     'job': '主職業',
+     'sub_job': '副職業',
+     'room_id': '隊伍房間 ID',
+     'room_hint': '隊長分享的 ID',
+     'join_button': '加入',
+     'close': '關閉',
+     'invalid_room': '請確認隊伍房間 ID。',
+     'invalid_player': '請輸入 ID。',
+     'copy': '複製',
+     'created': '已建立隊伍房間。',
+     'joined': '已加入隊伍房間 {room_id}。',
+     'left': '已離開隊伍房間。',
+     'copied': '已複製隊伍房間 ID。',
+     'reconnecting': '正在重新連線至隊伍伺服器…',
+     'room_closed': '隊伍房間已關閉。',
+     'connected_room': '已連線至隊伍房間 {room_id}。',
+     'admin_room_closed': '因網路錯誤，房間已關閉。\n若問題持續發生，請私訊\nDiscord ID epica_nox。',
+     'waiting': '正在等待連線資訊…',
+     'leader': '隊長',
+     'member': '隊員',
+     'member_count': '成員：{count}／8{full}',
+     'member_full': '（已滿）',
+     'online': '● 線上',
+     'offline': '○ 已斷線',
+     'no_location': '無位置資訊',
+     'already_joined': '請先離開目前房間，再建立新房間。',
+     'input_error': '請確認輸入的資料。',
+     'retry_later': '請稍後再試。',
+     'rooms_full': '目前所有隊伍房間均已使用中。',
+     'server_unreachable': '無法連線至隊伍伺服器。',
+     'request_failed': '隊伍伺服器請求失敗。',
+     'restoring': '正在以隊長身分重新加入先前的房間…',
+     'expired': '先前的隊伍房間已到期。',
+     'restoring_member': '正在重新加入先前的隊伍房間…',
+     'removed': '你已被移出隊伍房間。',
+     'banned': '你已被禁止加入隊伍房間。',
+     'remove': '移除',
+     'ban': '封鎖',
+     'track_position': '追蹤位置',
+     'track_buff': '追蹤增益效果',
+     'enabled': '開啟',
+     'disabled': '關閉',
+     'confirm_remove': '要將 {name} 移出此隊伍房間嗎？',
+     'confirm_ban': '要禁止 {name} 加入此房間及你日後建立的所有房間嗎？',
+     'transfer': '移交隊長',
+     'confirm_transfer': '要將隊長移交給 {name} 嗎？',
+     'leader_leave_warning': '離開隊伍後，隊長將自動移交給清單中緊接在隊長下方的隊員。',
+     'portal_copy': '複製傳送指令',
+     'portal_copied': '已複製傳送指令。',
+     'portal_unavailable': '此隊員沒有位置資訊。',
+     'scroll_hint': '使用滑鼠滾輪捲動',
+     'expires_in': '距到期：{hours:02d} 時 {minutes:02d} 分',
+     'log': '記錄',
+     'session_log': '本次房間記錄',
+     'no_log': '尚無事件記錄。',
+     'log_room_created': '已建立房間：{room_id}',
+     'log_joined': '加入：{name}',
+     'log_left': '離開：{name}',
+     'log_removed': '由隊長移除：{name}',
+     'log_banned': '由隊長封鎖：{name}',
+     'log_transferred': '隊長已移交：{name}',
+     'chat_safety_notice': '[提醒] 請勿在此聊天中分享重要的個人或帳號資訊。因分享敏感資訊而造成的損害，開發者恕不負責。',
+     'buff_control': '增益狀態',
+     'leave_short': '離開',
+     'party_buff_adjusting': '拖曳標題列移動 · 右下角控制點調整大小 · 滾輪調整透明度',
+     'party_buff_saved': '已儲存隊伍增益視窗的位置與大小',
+     'party_buff_opacity': '::  透明度（滑鼠滾輪）',
+     'disband': '解散',
+     'confirm': '確認',
+     'cancel': '取消',
+     'warning': '警告',
+     'confirm_disband': '要解散此房間嗎？\n本次連線將立即結束，所有參與者都會斷線。',
+     'experimental_title': '通知',
+     'experimental_notice': 'GodiNavi 隊伍房間目前為實驗性功能，\n'
+                            '可能無法隨時正常運作，使用時請留意。\n'
+                            '\n'
+                            '若有錯誤回報或建議，歡迎私訊\n'
+                            'Discord ID「epica_nox」。\n'
+                            '\n'
+                            '隊伍房間目前使用由開發者管理的獨立伺服器。\n'
+                            '若伺服器環境發生問題，隊員間的資訊交換\n'
+                            '可能延遲或中斷連線。\n'
+                            '\n'
+                            '服務也可能因營運狀況而停止，敬請見諒。',
+     'experimental_hide': '不再顯示',
+     'outdated_title': '警告',
+     'outdated_notice': '你的 GodiNavi 似乎不是最新版本。\n隊員使用舊版本時，隊伍房間可能無法正常運作。\n建議先從齒輪圖示更新後再使用。',
+     'outdated_hide': '此次更新不再顯示',
+     'personal_buff_timer': '個人增益計時器',
+     'fire_crystal': '火之結晶',
+     'ice_crystal': '冰之結晶',
+     'count_seconds': '偵測後的倒數秒數',
+     'timer_display': '顯示計時器',
+     'timer_caution': '因辨識方式的限制，計時可能有誤差，僅供參考。',
+     'invalid_seconds': '請輸入 1 至 3600 秒。',
+     'party_privacy_notice': '使用 GodiNavi 隊伍房間時，以下加密資訊\n'
+                             '會透過外部伺服器分享給同房間的隊員。\n'
+                             '- 建立或加入房間時輸入的角色名稱\n'
+                             '- 主職業與副職業\n'
+                             '- 角色的即時位置\n'
+                             '- 角色的火／冰增益狀態\n'
+                             '離開房間或連線結束時，\n'
+                             '伺服器會立即刪除這些資訊。\n'
+                             '同意上述內容後再使用本功能。',
+     'clear': '清除'},
     "KR": {
         "party": "파티룸", "create": "파티룸 생성", "join": "파티룸 입실", "leave": "파티룸 퇴실",
         "settings": "파티룸 확인", "player_id": "ID", "player_hint": "인원을 식별할 이름 (약 5글자)",
@@ -237,6 +350,27 @@ PARTY_TEXTS = {
         "clear": "Clear",
     },
 }
+
+PARTY_TEXTS["ZH"].update({
+    "profile_manage": "管理角色資料", "profile_apply": "套用", "profile_add": "新增",
+    "profile_delete": "刪除", "profile_edit": "編輯", "profile_save": "儲存",
+    "profile_required": "請先建立角色資料", "profile_first": "建立第一份角色資料",
+    "ban_manage": "管理封鎖名單", "ban_date": "封鎖時間", "ban_memo": "備註",
+    "ban_empty": "目前沒有已封鎖的使用者。", "log_chat": "聊天",
+    "chat_placeholder": "輸入訊息…", "send": "傳送", "chat_overlay_adjust": "調整浮動視窗",
+    "chat_sound": "音效", "chat_time": "顯示時間", "chat_overlay": "浮動視窗",
+    "log_profile_updated": "{old} 已將角色資料變更為 {new}",
+    "log_disconnected": "{name} 已中斷連線", "log_reconnected": "{name} 已重新連線",
+    "chat_consent_title": "聊天功能使用須知", "chat_consent_accept": "同意並使用聊天",
+    "chat_consent_decline": "不同意", "chat_report": "檢舉", "chat_report_title": "檢舉對話",
+    "chat_report_reason": "檢舉原因（選填）", "chat_report_send": "傳送檢舉資料",
+    "chat_report_done_title": "已收到檢舉", "display_color": "變更顯示顏色",
+    "automatic": "自動", "map_member_names": "顯示名稱（小地圖）",
+    "chat_report_done": "已成功收到檢舉資料。\n\n案件編號：{id}",
+    "chat_consent_notice": "GodiNavi 聊天是協助隊伍房間成員溝通的選用功能。\n\n請勿用於非法交易、詐騙、買賣個人資料或帳號等違法用途。對於使用者因聊天而產生的交易或糾紛，開發者不承擔責任，也不提供調解。\n\n一般聊天紀錄不會儲存在伺服器上，開發者也無法查看日常對話。但使用檢舉功能時，包含被檢舉訊息在內的最近最多 20 則訊息會傳送至伺服器，並可能依偵查機關的合法要求提供作為相關資料。\n\n請僅在同意上述內容的情況下使用聊天功能。即使不同意，仍可接收成員加入、離開及連線狀態等系統通知。",
+    "chat_report_notice": "要檢舉這段對話嗎？\n\n檢舉後，包含所選訊息在內的最近最多 20 則訊息會傳送至伺服器。\n\n此功能用於提交資料，以便回應偵查機關的合法要求，並非由開發者調解使用者間的糾紛。若確認有違法行為或嚴重濫用服務，可能會強制關閉房間或限制使用。\n\n請勿因一般私人爭執而檢舉。若懷疑有違法行為，請提交資料後自行向相關機關報案。",
+    "party_privacy_notice": "使用隊伍房間功能時，角色名稱、職業、副職業、\n即時位置及火／冰增益狀態會加密後與成員分享。\n中斷連線時，位置及增益資料會立即刪除。為方便重新連線，\n角色資料及成員資格會保留至離開房間、房間解散，\n或全體成員離線滿 240 小時為止。請僅在同意上述內容時使用。",
+})
 
 PARTY_TEXTS["KR"].update({
     "profile_manage": "프로필 관리", "profile_apply": "적용", "profile_add": "추가",
@@ -623,7 +757,7 @@ class PartyUI:
         log_header.pack(fill="x")
         tk.Label(
             log_header, text=texts["log_chat"], bg=HEADER, fg="#ffe3a1",
-            font=("Noto Sans KR", 10, "bold"), anchor="w", padx=12, pady=8,
+            font=(current_font_family(), 10, "bold"), anchor="w", padx=12, pady=8,
         ).pack(side="left", fill="x", expand=True)
         volume = RoundSlider(
             log_header, value=self.chat_sound_volume, length=80,
@@ -636,7 +770,7 @@ class PartyUI:
         settings_button = tk.Button(
             log_header, text="⚙", command=lambda: self._show_chat_settings_menu(settings_button),
             bg=HEADER, fg="#ffe3a1", activebackground=FIELD, activeforeground="#fff4d2",
-            relief="flat", bd=0, padx=9, pady=5, font=("Noto Sans KR", 11), cursor="hand2",
+            relief="flat", bd=0, padx=9, pady=5, font=(current_font_family(), 11), cursor="hand2",
         )
         settings_button.pack(side="right")
         self.log_text = tk.Text(
@@ -685,7 +819,7 @@ class PartyUI:
         list_header.pack(side="top", fill="x", padx=16, pady=(0, 4))
         self.member_count_label = tk.Label(
             list_header, text="", bg=BG, fg="#cbb584", anchor="w",
-            font=("Noto Sans KR", 8),
+            font=(current_font_family(), 8),
         )
         self.member_count_label.pack(side="left")
         list_area = tk.Frame(main_panel, bg=BG)
@@ -726,7 +860,7 @@ class PartyUI:
         footer = tk.Frame(body, bg=BG)
         tk.Label(
             footer, text=notice, bg=BG, fg="#d8b15a", justify="left", anchor="w",
-            wraplength=0, font=("Noto Sans KR", 7),
+            wraplength=0, font=(current_font_family(), 7),
         ).pack(side="top", fill="x")
         return footer
 
@@ -927,7 +1061,7 @@ class PartyUI:
         )
         widget.grid(row=row + 1, column=0, sticky="ew", pady=(4, 2))
         if hint:
-            tk.Label(body, text=hint, bg=BG, fg="#a99570", anchor="w", font=("Noto Sans KR", 8)).grid(
+            tk.Label(body, text=hint, bg=BG, fg="#a99570", anchor="w", font=(current_font_family(), 8)).grid(
                 row=row + 2, column=0, sticky="w", pady=(0, 10)
             )
         return widget
@@ -965,7 +1099,7 @@ class PartyUI:
         clear_button = tk.Button(
             holder, text=self.texts()["clear"], command=lambda: (left_var.set(""), right_var.set(""), left.focus_set()),
             bg=FIELD, fg="#f3d68f", activebackground=HEADER, activeforeground="#fff4d2",
-            relief="flat", bd=0, padx=9, pady=3, font=("Noto Sans KR", 8, "bold"), cursor="hand2",
+            relief="flat", bd=0, padx=9, pady=3, font=(current_font_family(), 8, "bold"), cursor="hand2",
         )
         clear_button.grid(row=0, column=3, sticky="ns", padx=(8, 0))
         allowed = frozenset("ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
@@ -985,7 +1119,7 @@ class PartyUI:
 
         left_var.trace_add("write", lambda *_args: normalize(left_var, right_var, True))
         right_var.trace_add("write", lambda *_args: normalize(right_var, left_var))
-        tk.Label(body, text=hint, bg=BG, fg="#a99570", anchor="w", font=("Noto Sans KR", 8)).grid(
+        tk.Label(body, text=hint, bg=BG, fg="#a99570", anchor="w", font=(current_font_family(), 8)).grid(
             row=row + 2, column=0, sticky="w", pady=(0, 10)
         )
         return left, right
@@ -998,7 +1132,7 @@ class PartyUI:
         self.message_callback(self.texts()["copied"], 1800)
         if button and button.winfo_exists():
             original = button.cget("text")
-            button.configure(text="COPY")
+            button.configure(text="已複製" if self.language() == "ZH" else "COPY")
             self.root.after(900, lambda: button.winfo_exists() and button.configure(text=original))
 
     def _open_profile_manager_legacy(self):
@@ -1564,7 +1698,7 @@ class PartyUI:
         style = ttk.Style(window)
         style.configure("Party.TFrame", background=BG)
         body.configure(style="Party.TFrame")
-        tk.Label(body, text=texts["room_id"], bg=BG, fg="#a99570", font=("Noto Sans KR", 9)).pack(pady=(24, 6))
+        tk.Label(body, text=texts["room_id"], bg=BG, fg="#a99570", font=(current_font_family(), 9)).pack(pady=(24, 6))
         tk.Label(body, text=room_id, bg=BG, fg="#ffe3a1", font=("Consolas", 22, "bold")).pack()
 
         buttons = tk.Frame(body, bg=BG)
@@ -1619,7 +1753,7 @@ class PartyUI:
 
     def server_status_text(self):
         self.party_client.check_server_status(force=False)
-        labels = {
+        labels = {'ZH': '伺服器狀態',
             "KR": "서버 현황", "JP": "サーバー状態", "EN": "Server Status",
         }
         status = "OFF" if self.party_client.service_status == "offline" else "ON" if self.party_client.service_status == "online" else "…"
@@ -1901,12 +2035,12 @@ class PartyUI:
             )
             crown.grid(row=0, column=0, sticky="nw", padx=(4, 0), pady=(3, 0))
             name_label = tk.Label(row, text=member.get("display_name", "?"), bg=FIELD, fg=TEXT,
-                                  font=("Noto Sans KR", 10, "bold"), anchor="w", padx=2, pady=4)
+                                  font=(current_font_family(), 10, "bold"), anchor="w", padx=2, pady=4)
             name_label.configure(fg=color)
             name_label.grid(row=0, column=1, sticky="w")
             job_label = tk.Label(
                 row, text=self._short_job_text(member), bg=FIELD, fg="#cbb584",
-                anchor="e", padx=7, font=("Noto Sans KR", 9, "bold"),
+                anchor="e", padx=7, font=(current_font_family(), 9, "bold"),
             )
             job_label.grid(row=0, column=2, sticky="e")
             location_frame = tk.Frame(row, bg=FIELD, height=27)
@@ -1925,11 +2059,11 @@ class PartyUI:
             )
             map_canvas.grid(row=0, column=1, sticky="ew")
             map_text_item = map_canvas.create_text(
-                0, 12, text="", fill=status_color, anchor="w", font=("Noto Sans KR", 9),
+                0, 12, text="", fill=status_color, anchor="w", font=(current_font_family(), 9),
             )
             coordinate_label = tk.Label(
                 location_frame, text="", bg=FIELD, fg="#d8b15a", anchor="e",
-                padx=0, pady=0, font=("Noto Sans KR", 9),
+                padx=0, pady=0, font=(current_font_family(), 9),
             )
             coordinate_label.grid(row=0, column=2, sticky="e", padx=(7, 0))
             member_id = member.get("member_id")
@@ -2460,7 +2594,7 @@ class PartyUI:
         input_var = tk.StringVar()
         input_entry = tk.Entry(
             input_frame, textvariable=input_var, bg=FIELD, fg=TEXT, insertbackground=TEXT,
-            relief="flat", bd=0, font=("Noto Sans KR", 9),
+            relief="flat", bd=0, font=(current_font_family(), 9),
         )
         input_entry.pack(fill="both", expand=True, padx=(4, 5), pady=3)
         input_entry.bind("<Return>", self._send_chat_overlay_message)
@@ -2472,7 +2606,7 @@ class PartyUI:
         label = tk.Text(
             window, bg="#17130f", fg=LOG_COLORS["chat"], wrap="word", state="disabled",
             relief="flat", bd=0, padx=8, pady=6,
-            font=("Noto Sans KR", self._chat_overlay_font_size()), cursor="arrow",
+            font=(current_font_family(), self._chat_overlay_font_size()), cursor="arrow",
         )
         label.pack(fill="both", expand=True)
         self.chat_overlay_label = label
@@ -2627,7 +2761,7 @@ class PartyUI:
         self.config["party_chat_overlay_font_scale"] = self.chat_overlay_font_scale
         self.save_config()
         if self._window_exists(self.chat_overlay_label):
-            self.chat_overlay_label.configure(font=("Noto Sans KR", self._chat_overlay_font_size()))
+            self.chat_overlay_label.configure(font=(current_font_family(), self._chat_overlay_font_size()))
         self._apply_chat_overlay_lock_state(save=False)
 
     def _toggle_chat_overlay_lock(self):
@@ -2902,7 +3036,7 @@ class PartyUI:
         tk.Checkbutton(
             form, text=texts["timer_display"], variable=show_var, bg=BG, fg=TEXT,
             activebackground=BG, activeforeground="#fff4d2", selectcolor=FIELD,
-            font=("Noto Sans KR", 9, "bold"), anchor="w",
+            font=(current_font_family(), 9, "bold"), anchor="w",
         ).grid(row=6, column=0, sticky="w", pady=(5, 12))
 
         def save_and_close():
@@ -2932,7 +3066,7 @@ class PartyUI:
         self._button(footer, texts["close"], save_and_close).pack(side="right")
         tk.Label(
             footer, text=texts["timer_caution"], bg=BG, fg="#d8b15a", justify="left",
-            wraplength=285, anchor="w", font=("Noto Sans KR", 8),
+            wraplength=285, anchor="w", font=(current_font_family(), 8),
         ).pack(side="left", fill="x", expand=True, padx=(0, 10))
         window.bind("<Return>", lambda _event: save_and_close())
 
@@ -3015,7 +3149,7 @@ class PartyUI:
             card.create_text(
                 card_width // 2, tag_height // 2,
                 text=member.get("display_name", "?"), fill=member.get("color", TEXT),
-                font=("Noto Sans KR", max(7, round(9 * scale)), "bold"), anchor="center",
+                font=(current_font_family(), max(7, round(9 * scale)), "bold"), anchor="center",
             )
             card.create_image(0, tag_height, image=background, anchor="nw")
             state = member.get("state") or {}
@@ -3226,7 +3360,7 @@ class PartyUI:
         window.overrideredirect(True)
         label = tk.Label(
             window, text=self.texts()["party_buff_opacity"], bg=HEADER, fg="#fff1c9",
-            anchor="w", padx=8, pady=4, cursor="fleur", font=("Noto Sans KR", 8, "bold"),
+            anchor="w", padx=8, pady=4, cursor="fleur", font=(current_font_family(), 8, "bold"),
         )
         label.pack(fill="both", expand=True, padx=1, pady=1)
         label.bind("<ButtonPress-1>", self._begin_buff_bar_drag)
@@ -3474,7 +3608,7 @@ class PartyUI:
         message_canvas.pack(side="left", fill="both", expand=True)
         message_label = tk.Label(
             message_canvas, text=message, bg=BG, fg="#f1e5c7", justify="left", anchor="nw",
-            font=("Noto Sans KR", font_size), padx=8, pady=12,
+            font=(current_font_family(), font_size), padx=8, pady=12,
         )
         message_item = message_canvas.create_window(0, 0, anchor="nw", window=message_label)
 
@@ -3530,7 +3664,7 @@ class PartyUI:
         body.configure(style="Party.TFrame", padding=18)
         tk.Label(
             body, text=message, bg=BG, fg="#f1e5c7", justify="left", anchor="w",
-            wraplength=370, font=("Noto Sans KR", 10), padx=8, pady=18,
+            wraplength=370, font=(current_font_family(), 10), padx=8, pady=18,
         ).pack(fill="both", expand=True)
         self._button(body, texts["confirm"], close).pack(side="bottom", anchor="e")
         window.bind("<Return>", lambda _event: close())
@@ -3583,7 +3717,7 @@ class PartyUI:
         tk.Checkbutton(
             footer, text=checkbox_text, variable=dismissed, bg=BG, fg="#d8b15a",
             activebackground=BG, activeforeground="#ffe3a1", selectcolor=FIELD,
-            font=("Noto Sans KR", 9), cursor="hand2", highlightthickness=0, bd=0,
+            font=(current_font_family(), 9), cursor="hand2", highlightthickness=0, bd=0,
         ).pack(side="left")
 
         def finish():
@@ -3601,7 +3735,7 @@ class PartyUI:
         message_canvas.pack(side="left", fill="both", expand=True)
         message_label = tk.Label(
             message_canvas, text=message, bg=BG, fg="#f1e5c7", justify="left", anchor="nw",
-            font=("Noto Sans KR", 9),
+            font=(current_font_family(), 9),
         )
         message_item = message_canvas.create_window(0, 0, anchor="nw", window=message_label)
 
@@ -3657,7 +3791,7 @@ class PartyUI:
         return tk.Button(
             parent, text=text, command=command, bg=FIELD, fg="#f3d68f",
             activebackground=HEADER, activeforeground="#fff4d2", relief="flat", bd=0,
-            padx=14, pady=7, font=("Noto Sans KR", 9, "bold"), cursor="hand2",
+            padx=14, pady=7, font=(current_font_family(), 9, "bold"), cursor="hand2",
         )
 
     def _save_dialog_position(self, window):
@@ -3693,12 +3827,12 @@ class PartyUI:
         header.pack(fill="x")
         header.pack_propagate(False)
         title_label = tk.Label(
-            header, text=title, bg=HEADER, fg="#ffe3a1", font=("Noto Sans KR", 10, "bold"), padx=12,
+            header, text=title, bg=HEADER, fg="#ffe3a1", font=(current_font_family(), 10, "bold"), padx=12,
         )
         title_label.pack(side="left", fill="y")
         close_button = tk.Button(
             header, text="×", bg=BG, fg=TEXT, activebackground="#6a3028", activeforeground="white",
-            relief="flat", bd=0, width=4, font=("Noto Sans", 12, "bold"),
+            relief="flat", bd=0, width=4, font=(current_font_family(), 12, "bold"),
         )
         if show_header_close:
             close_button.pack(side="right", fill="y")
@@ -3750,18 +3884,6 @@ class PartyUI:
             drag["start"] = (event.x_root, event.y_root)
             drag["origin"] = (window.winfo_x(), window.winfo_y())
 
-        def move_drag(event):
-            if not drag["start"] or not drag["origin"]:
-                return
-            sx, sy = drag["start"]
-            ox, oy = drag["origin"]
-            nx, ny = ox + event.x_root - sx, oy + event.y_root - sy
-            rect_now = self.client_rect()
-            if rect_now:
-                left, top, right, bottom = rect_now
-                nx = max(left, min(nx, right - window.winfo_width()))
-                ny = max(top, min(ny, bottom - window.winfo_height()))
-            window.geometry(f"+{round(nx)}+{round(ny)}")
 
         def stop_drag(_event):
             window._party_dragging = False
@@ -3770,10 +3892,8 @@ class PartyUI:
                 window._party_offset = (window.winfo_x() - rect_now[0], window.winfo_y() - rect_now[1])
             self._save_dialog_position(window)
 
-        for widget in (header, title_label):
-            widget.bind("<ButtonPress-1>", start_drag)
-            widget.bind("<B1-Motion>", move_drag)
-            widget.bind("<ButtonRelease-1>", stop_drag)
+        bind_modal_drag(window, (header, title_label), self.client_rect,
+                        on_start=start_drag, on_stop=stop_drag)
         owner = self.owner_hwnd()
         if owner:
             show_interactive_above_owner(window, owner)

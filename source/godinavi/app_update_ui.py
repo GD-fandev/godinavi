@@ -1,4 +1,5 @@
 from __future__ import annotations
+from godinavi.ui_fonts import current_font_family
 
 import hashlib
 import json
@@ -8,6 +9,7 @@ import ssl
 import subprocess
 import sys
 import threading
+from modal_window import bind_modal_drag
 import tkinter as tk
 import urllib.request
 from datetime import date, timedelta
@@ -21,7 +23,29 @@ from modal_window import activate_modal, bind_modal_drag, bind_modal_escape, mod
 from config_store import load_section, save_section
 
 
-TEXTS = {
+TEXTS = {'ZH': {'title': 'GodiNavi 更新',
+     'current': '目前版本',
+     'latest': '最新版本',
+     'size': '下載大小',
+     'heading': 'GodiNavi 3 更新',
+     'description': '從 {current} 更新至 {target}。',
+     'notes': '更新說明',
+     'checking': '正在檢查新版本…',
+     'latest_status': 'GodiNavi 已是最新版本。',
+     'available': '安裝更新前請確認更新內容。',
+     'downloading': '正在下載新版本…',
+     'ready': '驗證完成，GodiNavi 將重新啟動以進行更新。',
+     'failed': '無法檢查或下載更新。',
+     'missing': '此版本未提供更新程式 EXE 或 SHA-256 檔案。',
+     'no_notes': '此版本未提供更新說明。',
+     'update': '開始更新',
+     'later': '稍後',
+     'retry': '重試',
+     'close': '關閉',
+     'release': '在 GitHub 查看完整說明',
+     'prompt_message': '有新的更新。\n要立即安裝嗎？',
+     'prompt_yes': '是',
+     'prompt_tomorrow': '明天再提醒'},
     "KR": {
         "title": "GodiNavi 업데이트", "current": "현재 버전", "latest": "최신 버전", "size": "다운로드 크기",
         "heading": "가디내비 3 업데이트", "description": "{current}에서 {target}(으)로 업데이트합니다.",
@@ -343,43 +367,41 @@ class AppUpdateUI:
         frame.pack(fill="both", expand=True)
         header = tk.Frame(frame, bg="#5a4932")
         header.pack(fill="x", pady=(0, 12))
-        self.labels["title"] = tk.Label(header, bg="#5a4932", fg="#ffe09a", anchor="w", padx=12, pady=9, font=("Noto Sans KR", 12, "bold"))
+        self.labels["title"] = tk.Label(header, bg="#5a4932", fg="#ffe09a", anchor="w", padx=12, pady=9, font=(current_font_family(), 12, "bold"))
         self.labels["title"].pack(side="left", fill="x", expand=True)
-        tk.Button(header, text="×", command=self.close, bg="#5a4932", fg="#ffffff", activebackground="#6b5537", activeforeground="#ffffff", relief="flat", bd=0, padx=12, font=("Noto Sans KR", 13, "bold")).pack(side="right", fill="y")
-        for widget in (header, self.labels["title"]):
-            widget.bind("<ButtonPress-1>", self._start_drag)
-            widget.bind("<B1-Motion>", self._drag)
-        self.labels["heading"] = tk.Label(frame, bg="#17130f", fg="#ffe09a", anchor="w", font=("Noto Sans KR", 16, "bold"))
+        tk.Button(header, text="×", command=self.close, bg="#5a4932", fg="#ffffff", activebackground="#6b5537", activeforeground="#ffffff", relief="flat", bd=0, padx=12, font=(current_font_family(), 13, "bold")).pack(side="right", fill="y")
+        bind_modal_drag(win, (header, self.labels["title"]))
+        self.labels["heading"] = tk.Label(frame, bg="#17130f", fg="#ffe09a", anchor="w", font=(current_font_family(), 16, "bold"))
         self.labels["heading"].pack(fill="x")
-        self.labels["description"] = tk.Label(frame, bg="#17130f", fg="#f1e5c7", anchor="w", justify="left", font=("Noto Sans KR", 10))
+        self.labels["description"] = tk.Label(frame, bg="#17130f", fg="#f1e5c7", anchor="w", justify="left", font=(current_font_family(), 10))
         self.labels["description"].pack(fill="x", pady=(6, 12))
         for key in ("current", "latest", "size"):
             row = tk.Frame(frame, bg="#17130f")
-            self.labels[key + "_name"] = tk.Label(row, bg="#17130f", fg="#bda982", anchor="w", width=17, font=("Noto Sans KR", 9))
+            self.labels[key + "_name"] = tk.Label(row, bg="#17130f", fg="#bda982", anchor="w", width=17, font=(current_font_family(), 9))
             self.labels[key + "_name"].pack(side="left")
-            self.labels[key] = tk.Label(row, bg="#2a2118", fg="#fff1c9", anchor="w", padx=9, pady=4, font=("Noto Sans KR", 9, "bold"))
+            self.labels[key] = tk.Label(row, bg="#2a2118", fg="#fff1c9", anchor="w", padx=9, pady=4, font=(current_font_family(), 9, "bold"))
             self.labels[key].pack(side="left", fill="x", expand=True)
-        self.labels["status"] = tk.Label(frame, bg="#2a2118", fg="#e9bd55", anchor="w", justify="left", padx=10, pady=7, font=("Noto Sans KR", 10, "bold"))
+        self.labels["status"] = tk.Label(frame, bg="#2a2118", fg="#e9bd55", anchor="w", justify="left", padx=10, pady=7, font=(current_font_family(), 10, "bold"))
         self.labels["status"].pack(fill="x")
         # Reserve the action area before the expandable patch-note body.  Tk's
         # packer may otherwise clip widgets packed after an expanding Text when
         # the game client is shorter than the requested dialog height.
         buttons = tk.Frame(frame, bg="#17130f")
         buttons.pack(side="bottom", fill="x")
-        self.labels["release"] = tk.Label(buttons, bg="#17130f", fg="#72b7e8", cursor="hand2", font=("Noto Sans KR", 8, "underline"))
+        self.labels["release"] = tk.Label(buttons, bg="#17130f", fg="#72b7e8", cursor="hand2", font=(current_font_family(), 8, "underline"))
         self.labels["release"].pack(side="left"); self.labels["release"].bind("<Button-1>", lambda _e: self._open_release())
-        self.primary_button = tk.Button(buttons, relief="flat", bg="#6b5537", fg="#fff1c9", activebackground="#806846", activeforeground="#ffffff", padx=14, pady=6, font=("Noto Sans KR", 9, "bold"))
+        self.primary_button = tk.Button(buttons, relief="flat", bg="#6b5537", fg="#fff1c9", activebackground="#806846", activeforeground="#ffffff", padx=14, pady=6, font=(current_font_family(), 9, "bold"))
         self.primary_button.pack(side="right")
-        self.secondary_button = tk.Button(buttons, command=self.close, relief="flat", bg="#2a2118", fg="#f1e5c7", activebackground="#443422", activeforeground="#ffffff", padx=14, pady=6, font=("Noto Sans KR", 9))
+        self.secondary_button = tk.Button(buttons, command=self.close, relief="flat", bg="#2a2118", fg="#f1e5c7", activebackground="#443422", activeforeground="#ffffff", padx=14, pady=6, font=(current_font_family(), 9))
         self.secondary_button.pack(side="right", padx=(0, 7))
         self.progress_canvas = tk.Canvas(frame, height=14, bg="#2a2118", highlightthickness=1, highlightbackground="#5a4932")
         self.progress_canvas.pack(side="bottom", fill="x", pady=(10, 8))
-        self.labels["notes_name"] = tk.Label(frame, bg="#17130f", fg="#e9bd55", anchor="w", font=("Noto Sans KR", 10, "bold"))
+        self.labels["notes_name"] = tk.Label(frame, bg="#17130f", fg="#e9bd55", anchor="w", font=(current_font_family(), 10, "bold"))
         notes_frame = tk.Frame(frame, bg="#2a2118")
         notes_frame.pack(fill="both", expand=True, pady=(12, 0))
         scroll = tk.Scrollbar(notes_frame)
         scroll.pack(side="right", fill="y")
-        self.notes = tk.Text(notes_frame, bg="#211a14", fg="#f1e5c7", insertbackground="#f1e5c7", relief="flat", wrap="word", padx=10, pady=8, font=("Noto Sans KR", 9), yscrollcommand=scroll.set)
+        self.notes = tk.Text(notes_frame, bg="#211a14", fg="#f1e5c7", insertbackground="#f1e5c7", relief="flat", wrap="word", padx=10, pady=8, font=(current_font_family(), 9), yscrollcommand=scroll.set)
         self.notes.pack(fill="both", expand=True); scroll.configure(command=self.notes.yview)
         self.notes.configure(state="disabled")
         self._center_window()
@@ -423,13 +445,7 @@ class AppUpdateUI:
             x, y = (self.window.winfo_screenwidth() - width) // 2, (self.window.winfo_screenheight() - height) // 2
         self.window.geometry(f"{width}x{height}+{max(0, x)}+{max(0, y)}")
 
-    def _start_drag(self, event):
-        self.drag_origin = event.x_root, event.y_root, self.window.winfo_x(), self.window.winfo_y()
 
-    def _drag(self, event):
-        if self.drag_origin:
-            sx, sy, wx, wy = self.drag_origin
-            self.window.geometry(f"+{wx + event.x_root - sx}+{wy + event.y_root - sy}")
 
     def _open_release(self):
         if self.release and self.release.get("url"):
