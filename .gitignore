@@ -65,3 +65,7 @@ Desktop.ini
 # Private test-channel metadata must not be published.
 update/v2/test/
 source/auto_ui/assets/
+
+# Local map authoring inputs
+/content-source/maps/
+/tools/migrate_*.py
