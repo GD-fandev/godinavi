@@ -7,7 +7,6 @@ KST = timezone(timedelta(hours=9), 'KST')
 EVENT_EXCLUDED_FIELDS = {'calibria', 'gamria', 'lampas', 'lucre', 'calbiron', 'shaadmum', 'saiefe'}
 TOWN_IDS = {'1_militard', '2_dihol', '3_baldium', '4_hilock', '5_gratiz',
             '6_pagohol', '7_laslan', '8_caswell', '9_rocky', '10_deeval', '11_liberty'}
-PERMANENT_FREE_PK = {'iskald', 'goldred'}
 
 
 def reaper_schedule(now=None):
@@ -25,7 +24,7 @@ def event_free_pk(region, record, active):
 def map_pk_level(record, event_active=False):
     if not record:
         return 0
-    if record.get('id') in PERMANENT_FREE_PK or event_free_pk({}, record, event_active):
+    if event_free_pk({}, record, event_active):
         return 2
     return 1 if record.get('isPKArea') else 0
 

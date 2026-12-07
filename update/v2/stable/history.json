@@ -2,6 +2,38 @@
   "schemaVersion": 2,
   "entries": [
     {
+      "id": "client-3.1.1",
+      "kind": "client",
+      "version": "3.1.1",
+      "components": [
+        "updater",
+        "core",
+        "runtime",
+        "maps"
+      ],
+      "publishedAt": "2026-12-07T03:35:25Z",
+      "changes": {
+        "KR": {
+          "summary": "가디내비",
+          "details": [
+            "[개선]\n\n  • 전체지도 PK 지역 정보 갱신\n      · 골드레드반도와 이스칼드반도의 일반 PK 전환을 전체지도에 반영했습니다.\n      · 사신의 칼날 진행 중에는 기존과 동일하게 FreePK로 표시됩니다.\n"
+          ]
+        },
+        "JP": {
+          "summary": "ガディナビ",
+          "details": [
+            "[改善]\n\n  • 全体マップのPKエリア情報更新\n      · ゴールドレッド半島とイスカルド半島の通常PKエリアへの変更を全体マップに反映しました。\n      · 死神の刃の開催中は、これまでどおりFreePKとして表示されます。\n"
+          ]
+        },
+        "EN": {
+          "summary": "GodiNavi",
+          "details": [
+            "[Improvements]\n\n  • Updated world map PK area information\n      · Updated the world map to reflect the change from FreePK to regular PK in Goldred Peninsula and Iskald Peninsula.\n      · Both areas continue to appear as FreePK during Reaper’s Blade.\n"
+          ]
+        }
+      }
+    },
+    {
       "id": "client-3.1.0",
       "kind": "client",
       "version": "3.1.0",

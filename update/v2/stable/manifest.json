@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
   "channel": "stable",
-  "clientVersion": "3.1.0",
-  "snapshotVersion": "2026.12.05.1",
+  "clientVersion": "3.1.1",
+  "snapshotVersion": "2026.12.07.1",
   "historyUrl": "https://api.github.com/repos/GD-fandev/godinavi/contents/update/v2/stable/history.json?ref=main",
   "components": {
     "launcher": {
@@ -14,27 +14,27 @@
       "format": "file"
     },
     "updater": {
-      "version": "3.1.0",
+      "version": "3.1.1",
       "path": "GodiNaviUpdater.exe",
-      "url": "https://github.com/GD-fandev/godinavi/releases/download/v3.1.0/GodiNaviUpdater.exe",
-      "size": 16227521,
-      "sha256": "277ce60361d7c0b9c60ff5f0d7c82e549a2b2a4b15c167d8542d148cabbddea6",
+      "url": "https://github.com/GD-fandev/godinavi/releases/download/v3.1.1/GodiNaviUpdater.exe",
+      "size": 16228611,
+      "sha256": "5bba788ffd787e0c9e31a033e12cec55bece047ffb1852456c959831cf05b032",
       "format": "file"
     },
     "core": {
-      "version": "3.1.0",
+      "version": "3.1.1",
       "path": "data/GodiNaviCore.exe",
-      "url": "https://github.com/GD-fandev/godinavi/releases/download/v3.1.0/GodiNaviCore.exe",
-      "size": 9517584,
-      "sha256": "b21dd67aa7360b4f6e695f2e1d8e009e26d30b7e459859faad2df4dfe024861e",
+      "url": "https://github.com/GD-fandev/godinavi/releases/download/v3.1.1/GodiNaviCore.exe",
+      "size": 9517753,
+      "sha256": "481e90d00fec87a6bb42a36fb804edbbf61ff1fd0a705546ecebce1303fa2b1d",
       "format": "file"
     },
     "runtime": {
-      "version": "3.0.1",
+      "version": "3.1.1",
       "path": "data/runtime",
-      "url": "https://github.com/GD-fandev/godinavi/releases/download/v3.0.1/runtime-3.0.1.zip",
-      "size": 90368132,
-      "sha256": "71aa99fa8db44937e1c9071179f3fa711b072a14b48d7b8fb620be485dadc71c",
+      "url": "https://github.com/GD-fandev/godinavi/releases/download/v3.1.1/runtime-3.1.1.zip",
+      "size": 90368248,
+      "sha256": "82fdf8595c28d33511cc4e9ab3a973458d2b74c42b8b02a9ca20f8dca44c21ce",
       "format": "zip"
     },
     "ocr_models": {
@@ -62,11 +62,11 @@
       "format": "pak"
     },
     "maps": {
-      "version": "2026.12.05.1",
+      "version": "2026.12.07.1",
       "path": "data/content/maps.pak",
-      "url": "https://github.com/GD-fandev/godinavi/releases/download/v3.1.0/maps-2026.12.05.1.pak",
-      "size": 23070226,
-      "sha256": "b9f112e1d5c93415a0b4463bfbac629b2de838074d09116419e94d1c945a45b5",
+      "url": "https://github.com/GD-fandev/godinavi/releases/download/v3.1.1/maps-2026.12.07.1.pak",
+      "size": 23070209,
+      "sha256": "0511d1735a22ff3dc9ae3eb3b4819b5ed9563c459a8296feec9845be5fe5722e",
       "format": "pak"
     },
     "monsters": {
