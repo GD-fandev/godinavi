@@ -2,11 +2,14 @@
 """V2 Core in onedir form: app bytecode in the EXE, shared dependencies in runtime/."""
 
 import os
+import runpy
+from PyInstaller.config import CONF
 
 from PyInstaller.utils.hooks import get_package_paths
 
 PROJECT_ROOT = os.path.abspath(os.path.join(SPECPATH, os.pardir))
 SOURCE_DIR = os.path.join(PROJECT_ROOT, "source")
+VERSION_DIR = runpy.run_path(os.path.join(SPECPATH, "build_version.py"))["stage_version"](SOURCE_DIR, CONF["workpath"])
 ASSET_DIR = os.path.join(PROJECT_ROOT, "private", "content-source", "runtime", "assets", "icons")
 PARTY_ENDPOINT = os.path.join(PROJECT_ROOT, "private", "party-endpoint.json")
 
@@ -40,7 +43,7 @@ excludes = [
 
 a = Analysis(
     [os.path.join(SOURCE_DIR, "godinavi_launcher.py")],
-    pathex=[SOURCE_DIR], binaries=binaries, datas=datas,
+    pathex=[SOURCE_DIR, VERSION_DIR], binaries=binaries, datas=datas,
     hiddenimports=hiddenimports, hookspath=[os.path.join(PROJECT_ROOT, "packaging", "hooks")], hooksconfig={},
     runtime_hooks=[], excludes=excludes, noarchive=False, optimize=0,
 )

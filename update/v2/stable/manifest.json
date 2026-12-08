@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "channel": "stable",
-  "clientVersion": "3.1.1",
+  "clientVersion": "3.1.2",
   "snapshotVersion": "2026.12.07.1",
   "historyUrl": "https://api.github.com/repos/GD-fandev/godinavi/contents/update/v2/stable/history.json?ref=main",
   "components": {
@@ -14,19 +14,19 @@
       "format": "file"
     },
     "updater": {
-      "version": "3.1.1",
+      "version": "3.1.2",
       "path": "GodiNaviUpdater.exe",
-      "url": "https://github.com/GD-fandev/godinavi/releases/download/v3.1.1/GodiNaviUpdater.exe",
-      "size": 16228611,
-      "sha256": "5bba788ffd787e0c9e31a033e12cec55bece047ffb1852456c959831cf05b032",
+      "url": "https://github.com/GD-fandev/godinavi/releases/download/v3.1.2/GodiNaviUpdater.exe",
+      "size": 16232111,
+      "sha256": "4483607c755e6ddd4b3eb14c90738b5af4398bb3cb949085f2de8beabc7447bd",
       "format": "file"
     },
     "core": {
-      "version": "3.1.1",
+      "version": "3.1.2",
       "path": "data/GodiNaviCore.exe",
-      "url": "https://github.com/GD-fandev/godinavi/releases/download/v3.1.1/GodiNaviCore.exe",
-      "size": 9517753,
-      "sha256": "481e90d00fec87a6bb42a36fb804edbbf61ff1fd0a705546ecebce1303fa2b1d",
+      "url": "https://github.com/GD-fandev/godinavi/releases/download/v3.1.2/GodiNaviCore.exe",
+      "size": 9518068,
+      "sha256": "a356efbc6795c4a0746d2b35bc977049d7623583d7b005a1fe5ac2f9c9d1a6d3",
       "format": "file"
     },
     "runtime": {

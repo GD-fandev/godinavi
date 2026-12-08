@@ -8,6 +8,7 @@ import os
 import queue
 import subprocess
 import threading
+import traceback
 import tkinter as tk
 from pathlib import Path
 from tkinter import ttk
@@ -18,7 +19,7 @@ from v2_network import download, fetch_json
 from v2_process import check_core
 from v2_settings import backup_settings, migrate_legacy_settings, prune_settings_backups, restore_settings
 from v2_updater_engine import TransactionalInstaller, UpdateCancelled, load_installation, required_components
-from v2_wait import wait_for_pid
+from v2_wait import wait_for_pid, wait_for_core_exit
 from app_update_checker import v2_history_text
 from patch_note_history import fetch_history
 
@@ -61,6 +62,23 @@ def language(local_appdata=None):
 
 
 history_text = v2_history_text
+
+
+def wait_for_installed_core(install_root, cancelled):
+    if not wait_for_core_exit(install_root, 60, cancelled):
+        if cancelled():
+            raise UpdateCancelled('The update was cancelled.')
+        raise TimeoutError('GodiNavi Core is still running. Close GodiNavi and try again.')
+
+
+def save_update_error():
+    """Keep the full failure path and traceback even after transaction rollback."""
+    try:
+        path = Path(os.environ['LOCALAPPDATA']) / 'GodiNavi' / 'update-error.log'
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(traceback.format_exc(), encoding='utf-8')
+    except (KeyError, OSError):
+        pass
 
 
 def legacy_launcher_backup(install_root):
@@ -126,7 +144,7 @@ class UpdaterWindow:
         tk.Label(frame, text=self.text["title"], bg="#17130f", fg="#ffe09a", anchor="w", font=(self.font, 16, "bold")).pack(fill="x")
         self.description = tk.Label(frame, text="", bg="#17130f", fg="#f1e5c7", anchor="w", justify="left", font=(self.font, 10))
         self.description.pack(fill="x", pady=(6, 12))
-        self.status = tk.Label(frame, text="…", bg="#2a2118", fg="#e9bd55", anchor="w", padx=10, pady=7, font=(self.font, 10, "bold"))
+        self.status = tk.Label(frame, text="…", bg="#2a2118", fg="#e9bd55", anchor="w", justify="left", wraplength=600, padx=10, pady=7, font=(self.font, 10, "bold"))
         self.status.pack(fill="x")
         versions = tk.Frame(frame, bg="#17130f")
         tk.Label(versions, text=self.text["current"], bg="#17130f", fg="#bda982", width=18, anchor="w").grid(row=0, column=0, sticky="w", pady=2)
@@ -175,6 +193,7 @@ class UpdaterWindow:
             names = required_components(manifest, current)
             self.events.put(("loaded", channel, manifest, history, current, names))
         except Exception as exc:
+            save_update_error()
             self.events.put(("error", exc))
 
     def _poll(self):
@@ -273,6 +292,7 @@ class UpdaterWindow:
                 if self.cancel_event.is_set():
                     raise UpdateCancelled("The update was cancelled.")
                 raise TimeoutError("The previous GodiNavi process did not close.")
+            wait_for_installed_core(self.args.install_root, self.cancel_event.is_set)
             backup = backup_settings()
             migrated = migrate_legacy_settings(self.args.legacy_install)
             component_progress = {name: 0 for name in self.names}
@@ -302,12 +322,14 @@ class UpdaterWindow:
                 self.manifest,
                 manifest_url=self.channel["manifestUrl"],
                 health_check=lambda state, transaction: check_core(self.args.install_root, state, transaction),
+                before_apply=lambda *_: wait_for_installed_core(self.args.install_root, self.cancel_event.is_set),
             )
             if self.args.legacy_install:
                 discard_legacy_launcher_backup(self.args.install_root)
             prune_settings_backups(keep=2)
             self.events.put(("done",))
         except Exception as exc:
+            save_update_error()
             try:
                 restore_settings(backup)
                 for path in migrated:

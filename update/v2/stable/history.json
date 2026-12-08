@@ -2,6 +2,42 @@
   "schemaVersion": 2,
   "entries": [
     {
+      "id": "client-3.1.2",
+      "kind": "client",
+      "version": "3.1.2",
+      "components": [
+        "updater",
+        "core"
+      ],
+      "publishedAt": "2026-12-08T08:19:39Z",
+      "changes": {
+        "KR": {
+          "summary": "가디내비",
+          "details": [
+            "[개선]\n\n  • 업데이트 안정성 개선\n      · 가디내비가 완전히 종료된 뒤 업데이트를 적용하도록 개선했습니다.\n      · 업데이트 실패 시 오류 내용이 잘리지 않도록 표시하고, 상세 오류 기록을 남기도록 개선했습니다.\n",
+            "[최적화]\n\n  • 불필요한 업데이트 다운로드 감소\n      · 버전 정보만 변경된 경우 공용 실행 파일을 다시 내려받지 않도록 개선했습니다.\n",
+            "[오류 수정]\n\n  • 업데이트 실패 후 복구 오류 수정\n      · 기존 설치 정보를 복구하는 과정에서 불필요한 파일 덮어쓰기로 추가 오류가 발생하던 문제를 수정했습니다.\n"
+          ]
+        },
+        "JP": {
+          "summary": "ガディナビ",
+          "details": [
+            "[改善]\n\n  • アップデートの安定性向上\n      · ガディナビが完全に終了してからアップデートを適用するよう改善しました。\n      · アップデート失敗時のエラー内容が途中で切れないように表示し、詳細なエラーログを保存するよう改善しました。\n",
+            "[最適化]\n\n  • 不要なアップデートのダウンロード削減\n      · バージョン情報のみが変更された場合、共通の実行用ファイルを再ダウンロードしないよう改善しました。\n",
+            "[不具合修正]\n\n  • アップデート失敗後の復元エラー修正\n      · 以前のインストール情報を復元する際、不要なファイルの上書きによって追加のエラーが発生する問題を修正しました。\n"
+          ]
+        },
+        "EN": {
+          "summary": "GodiNavi",
+          "details": [
+            "[Improvements]\n\n  • Improved update stability\n      · Updates now wait until GodiNavi has fully exited before applying changes.\n      · Update errors are now displayed without cutting off the message, and detailed error logs are saved.\n",
+            "[Optimizations]\n\n  • Reduced unnecessary update downloads\n      · Shared runtime files are no longer downloaded again when only the version information changes.\n",
+            "[Bug Fixes]\n\n  • Fixed an error when restoring a failed update\n      · Fixed an issue where unnecessarily overwriting unchanged installation information could cause an additional error during recovery.\n"
+          ]
+        }
+      }
+    },
+    {
       "id": "client-3.1.1",
       "kind": "client",
       "version": "3.1.1",

@@ -226,8 +226,11 @@ def _rollback(transaction, journal):
     state_path = Path(journal["installRoot"]) / "data" / "installation.json"
     try:
         if previous_state.exists():
-            state_path.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(previous_state, state_path)
+            # A failed atomic commit leaves the old state untouched. Rewriting
+            # it can itself fail on a read-only file and mask the real error.
+            if not state_path.is_file() or state_path.read_bytes() != previous_state.read_bytes():
+                state_path.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(previous_state, state_path)
         elif not journal.get("hadInstallation"):
             state_path.unlink(missing_ok=True)
     except OSError as exc:
