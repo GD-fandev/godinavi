@@ -2,6 +2,42 @@
   "schemaVersion": 2,
   "entries": [
     {
+      "id": "client-3.1.3",
+      "kind": "client",
+      "version": "3.1.3",
+      "components": [
+        "updater",
+        "core"
+      ],
+      "publishedAt": "2026-12-08T09:34:34Z",
+      "changes": {
+        "KR": {
+          "summary": "가디내비",
+          "details": [
+            "[오류 수정]\n\n  • 업데이트 중 접근 거부 오류 개선\n      · 기존 실행 파일이 호환되는 경우 그대로 사용하고, 변경된 파일만 교체하도록 개선했습니다.\n      · 실행 폴더를 이동할 수 없는 환경에서 업데이트가 실패하던 문제를 개선했습니다.\n      · 파일 교체 중 오류가 발생하거나 업데이트가 중단된 경우 기존 상태로 복구하도록 개선했습니다.\n"
+          ]
+        },
+        "JP": {
+          "summary": "ガディナビ",
+          "details": [
+            "[不具合修正]\n\n  • アップデート中のアクセス拒否エラー改善\n      · 既存の実行用ファイルに互換性がある場合はそのまま使用し、変更されたファイルのみを置き換えるよう改善しました。\n      · 実行用フォルダーを移動できない環境でアップデートが失敗する問題を改善しました。\n      · ファイルの置き換え中にエラーが発生した場合やアップデートが中断された場合、以前の状態を復元するよう改善しました。\n"
+          ]
+        },
+        "EN": {
+          "summary": "GodiNavi",
+          "details": [
+            "[Bug Fixes]\n\n  • Improved handling of access-denied errors during updates\n      · Compatible runtime files are now reused, and only changed files are replaced.\n      · Improved updates in environments where the runtime folder cannot be moved.\n      · Improved recovery of the previous installation when file replacement fails or an update is interrupted.\n"
+          ]
+        },
+        "TW": {
+          "summary": "GodiNavi",
+          "details": [
+            "[錯誤修正]\n\n  • 改善更新時的存取遭拒錯誤\n      · 現有執行檔案相容時會繼續使用，並僅替換有變更的檔案。\n      · 改善無法移動執行資料夾的環境中更新失敗的問題。\n      · 改善檔案替換發生錯誤或更新中斷時的原有狀態還原處理。\n"
+          ]
+        }
+      }
+    },
+    {
       "id": "client-3.1.2",
       "kind": "client",
       "version": "3.1.2",

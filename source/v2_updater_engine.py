@@ -55,6 +55,82 @@ def sha256_file(path):
     return digest.hexdigest()
 
 
+def _runtime_files(root, check_cancelled):
+    root = Path(root)
+    if not root.is_dir():
+        return None
+    if root.is_symlink() or root.is_junction():
+        raise UpdateError(f"Runtime contains a directory link: {root}")
+    result = {}
+    def unreadable(error):
+        raise error
+    # pathlib.rglob silently skips unreadable directories. A partial inventory
+    # must never be treated as a complete, compatible runtime.
+    for directory, directories, files in os.walk(root, onerror=unreadable, followlinks=False):
+        for name in directories + files:
+            check_cancelled()
+            path = Path(directory) / name
+            if path.is_symlink() or path.is_junction():
+                raise UpdateError(f"Runtime contains a link: {path}")
+        for name in files:
+            path = Path(directory) / name
+            result[path.relative_to(root).as_posix().casefold()] = path
+    return result
+
+
+def reusable_runtime(installed, prepared, check_cancelled=lambda: None):
+    """Compare verified dependencies; only retired VERSION metadata is ignored."""
+    try:
+        old = _runtime_files(installed, check_cancelled)
+        new = _runtime_files(prepared, check_cancelled)
+        if old is None or new is None:
+            return False
+        old.pop('godinavi/version', None)
+        new.pop('godinavi/version', None)
+        if not new or old.keys() != new.keys():
+            return False
+        for name, target in new.items():
+            check_cancelled()
+            if old[name].stat().st_size != target.stat().st_size:
+                return False
+            if sha256_file(old[name]) != sha256_file(target):
+                return False
+        return True
+    except OSError:
+        return False
+
+
+def runtime_file_operations(installed, prepared, check_cancelled):
+    """Plan a file transaction without renaming the installed runtime root."""
+    installed, prepared = Path(installed), Path(prepared)
+    old = _runtime_files(installed, check_cancelled)
+    new = _runtime_files(prepared, check_cancelled)
+    if old is None or not new:
+        raise UpdateError('Runtime directory is missing or empty.')
+    operations = []
+    for key in sorted(old.keys() | new.keys()):
+        check_cancelled()
+        source = new.get(key)
+        target = old.get(key)
+        if source is not None and target is not None:
+            if source.stat().st_size == target.stat().st_size and sha256_file(source) == sha256_file(target):
+                continue
+        relative = (source.relative_to(prepared) if source is not None else target.relative_to(installed))
+        target = target or installed / relative
+        # Reject file/directory type changes before modifying the installation.
+        # Normal dependency additions, removals and replacements are supported.
+        if source is not None:
+            if target.is_dir() or any(parent.is_file() for parent in target.parents if parent != installed):
+                raise UpdateError(f'Runtime file/directory layout conflict: {target}')
+        operations.append({
+            'name': 'runtime', 'target': str(target.resolve()),
+            'prepared': 'runtime/' + relative.as_posix(),
+            'backup': 'backup/runtime-files/' + relative.as_posix(),
+            'remove': source is None, 'existed': False, 'status': 'pending',
+        })
+    return operations
+
+
 def required_components(manifest, installation):
     validate_manifest(manifest)
     if installation is None:
@@ -338,13 +414,30 @@ class TransactionalInstaller:
                 before_apply(manifest, previous, transaction)
             self._check_cancelled()
 
+            if previous is not None and 'runtime' in names and reusable_runtime(
+                self.install_root / COMPONENT_PATHS['runtime'],
+                prepared_root / 'runtime', self._check_cancelled,
+            ):
+                # Never journal a move for a reused directory: rollback and
+                # interrupted-update recovery must leave it untouched too.
+                operations[:] = [op for op in operations if op['name'] != 'runtime']
+                journal['reusedComponents'] = ['runtime']
+                self.progress('reused', name='runtime')
+            elif previous is not None and 'runtime' in names and (self.install_root / COMPONENT_PATHS['runtime']).is_dir():
+                file_operations = runtime_file_operations(
+                    self.install_root / COMPONENT_PATHS['runtime'],
+                    prepared_root / 'runtime', self._check_cancelled,
+                )
+                operations[:] = [child for op in operations for child in
+                                  (file_operations if op['name'] == 'runtime' else [op])]
+
             journal["phase"] = "applying"
             _save_journal(transaction, journal)
             for operation in operations:
                 self._check_cancelled()
                 name = operation["name"]
                 target = Path(operation["target"])
-                prepared = prepared_root / name
+                prepared = prepared_root / operation.get('prepared', name)
                 backup = transaction / operation["backup"]
                 target.parent.mkdir(parents=True, exist_ok=True)
                 operation["existed"] = target.exists()
@@ -354,7 +447,8 @@ class TransactionalInstaller:
                     os.replace(target, backup)
                 operation["status"] = "target_moved"
                 _save_journal(transaction, journal)
-                os.replace(prepared, target)
+                if not operation.get('remove'):
+                    os.replace(prepared, target)
                 operation["status"] = "installed"
                 _save_journal(transaction, journal)
                 self.progress("applied", name=name)
