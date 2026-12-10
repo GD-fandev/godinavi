@@ -1,4 +1,6 @@
 from godinavi.ui_fonts import current_font_family
+from godinavi.catalog_workbench import CatalogWorkbench
+from catalog_character import character_preferences
 import json
 import math
 import os
@@ -18,7 +20,7 @@ from config_store import load_section, save_section
 
 BG, PANEL, HEADER = "#17130f", "#2a2118", "#5a4932"
 GOLD, TEXT, MUTED, CARD_BG = "#d8b15a", "#f1e5c7", "#bda982", "#211c18"
-CARD_WIDTH, CARD_HEIGHT, CARD_COLUMNS = 500, 216, 2
+CARD_WIDTH, CARD_HEIGHT, CARD_COLUMNS = 304, 100, 1
 SEARCH_DEBOUNCE_MS = 180
 WHEEL_STEP_PIXELS = 48
 SCROLL_FRAME_MS = 8
@@ -31,6 +33,7 @@ TEXTS = {'ZH': {'title': '裝備圖鑑',
      'male': '男性',
      'female': '女性',
      'armor': '盔甲',
+     'shield': '盾牌',
      'clothes': '服裝',
      'shoes': '鞋子',
      'outfit': '造型服裝',
@@ -59,7 +62,7 @@ TEXTS = {'ZH': {'title': '裝備圖鑑',
      'unknown_color': '暫無\n資料',
      'close': '關閉'},
     "KR": {"title": "장비 도감", "search": "이름 검색", "all": "전체", "male": "남자", "female": "여자",
-           "armor": "갑옷", "clothes": "옷", "shoes": "신발", "outfit": "코스튬", "level": "착용 레벨",
+           "armor": "갑옷", "shield": "방패", "clothes": "옷", "shoes": "신발", "outfit": "코스튬", "level": "착용 레벨",
            "base": "기본", "enhanced": "강화", "weight": "무게", "color": "색상", "sort": "정렬",
            "sort_name": "이름순", "sort_level_asc": "레벨 낮은순", "sort_level_desc": "레벨 높은순",
            "sort_category": "종류순", "count": "{count}개", "no_results": "조건에 맞는 장비가 없습니다.",
@@ -69,7 +72,7 @@ TEXTS = {'ZH': {'title': '裝備圖鑑',
            "dye_credit": "염색정보 제공 : {names} 님",
            "unknown_color": "정보제공\n잘 부탁\n드립니다!", "close": "닫기"},
     "JP": {"title": "装備図鑑", "search": "名前検索", "all": "すべて", "male": "男性", "female": "女性",
-           "armor": "鎧", "clothes": "服", "shoes": "靴", "outfit": "コスチューム", "level": "装備レベル",
+           "armor": "鎧", "shield": "盾", "clothes": "服", "shoes": "靴", "outfit": "コスチューム", "level": "装備レベル",
            "base": "基本", "enhanced": "強化", "weight": "重量", "color": "カラー", "sort": "並び順",
            "sort_name": "名前順", "sort_level_asc": "レベル昇順", "sort_level_desc": "レベル降順",
            "sort_category": "種類順", "count": "{count}件", "no_results": "条件に一致する装備がありません。",
@@ -79,7 +82,7 @@ TEXTS = {'ZH': {'title': '裝備圖鑑',
            "dye_credit": "染色情報提供：{names} 様",
            "unknown_color": "情報提供を\nお待ちして\nおります！", "close": "閉じる"},
     "EN": {"title": "Equipment Catalog", "search": "Search names", "all": "All", "male": "Male", "female": "Female",
-           "armor": "Armor", "clothes": "Clothes", "shoes": "Shoes", "outfit": "Costume", "level": "Required level",
+           "armor": "Armor", "shield": "Shield", "clothes": "Clothes", "shoes": "Shoes", "outfit": "Costume", "level": "Required level",
            "base": "Base", "enhanced": "Enhanced", "weight": "Weight", "color": "Color", "sort": "Sort",
            "sort_name": "Name", "sort_level_asc": "Level: low to high", "sort_level_desc": "Level: high to low",
            "sort_category": "Category", "count": "{count} items", "no_results": "No equipment matches these filters.",
@@ -92,10 +95,18 @@ TEXTS = {'ZH': {'title': '裝備圖鑑',
 
 OUTFIT_BASIC_EFFECT_ITEM_IDS = {55, 58, 59}
 
+for _language, _labels in {
+    'KR': ('무기', '반지', '목걸이', '장신구', '공격속도'),
+    'JP': ('武器', '指輪', '首飾り', '装飾品', '攻撃速度'),
+    'EN': ('Weapon', 'Ring', 'Necklace', 'Accessories', 'Attack speed'),
+    'ZH': ('武器', '戒指', '項鍊', '飾品', '攻擊速度'),
+}.items():
+    TEXTS[_language].update(zip(('weapon', 'ring', 'necklace', 'accessory', 'attack_speed'), _labels))
+
 
 def outfit_effect_keys(item):
     """Return the display effects granted by a costume item."""
-    if item.get("category") != "outfit":
+    if item.get("category") != "outfit" or item.get("cosmetic_only"):
         return []
     effects = ["portal_feature", "experience_5"]
     if item.get("item_id") == 60:
@@ -118,14 +129,16 @@ def load_preferences(path=PREFERENCES_PATH):
         return defaults
     if value.get("gender") in {"all", "male", "female"}:
         defaults["gender"] = value["gender"]
-    if value.get("category") in {"all", "armor", "clothes", "shoes", "outfit"}:
+    if value.get("category") in {"armor", "clothes", "shoes", "outfit", "shield", "weapon", "accessory", "ring", "necklace"}:
         defaults["category"] = value["category"]
-    if value.get("sort") in {"level_asc", "level_desc", "name", "category"}:
+    if value.get("sort") in {"level_asc", "level_desc", "name"}:
         defaults["sort"] = value["sort"]
     if str(value.get("color", "")).isdigit():
         defaults["color"] = str(value["color"])
     if value.get("shoe_dye_mode") in {"clothing", "shoe"}:
         defaults["shoe_dye_mode"] = value["shoe_dye_mode"]
+    if "character" in value:
+        defaults["character"] = character_preferences(value.get("character"))
     return defaults
 
 
@@ -251,7 +264,7 @@ class CardDrawing:
         self.canvas.itemconfigure(self.tag, state="hidden")
 
 
-class ArmorCatalogUI:
+class ArmorCatalogUI(CatalogWorkbench):
     def __init__(self, master, project_dir, language_provider, store=None, preferences_path=None):
         self.master, self.language_provider = master, language_provider
         self.store = store or ArmorCatalogStore(project_dir)
@@ -292,6 +305,8 @@ class ArmorCatalogUI:
         except Exception:
             self.items = []
         if self.window and self.window.winfo_exists() and self.built_language != self.language():
+            self.close_character_settings()
+            self.close_variants()
             self.cancel_pending_jobs()
             self.window.destroy()
             self.window = None
@@ -301,100 +316,11 @@ class ArmorCatalogUI:
         if not self.window or not self.window.winfo_exists():
             self.build_window()
         self.refresh_list()
-        _owner, self.bounds = place_modal(self.window, 1060, 700, "armor_catalog")
+        _owner, self.bounds = place_modal(self.window, 1440, 1000, "armor_catalog")
         self.window.deiconify()
         self.window.lift()
         activate_modal(self.window)
-
-    def build_window(self):
-        text, family = self.texts(), modal_font_family(self.master, self.language())
-        self.font_family = family
-        self.title_font = tkfont.Font(root=self.master, family=current_font_family(), size=13, weight="bold")
-        self.displayed_ids.clear()
-        self.card_row_count = 0
-        win = tk.Toplevel(self.master)
-        self.window, self.built_language = win, self.language()
-        win.withdraw()
-        win.title(text["title"])
-        win.overrideredirect(True)
-        win.resizable(False, False)
-        win.configure(bg=GOLD)
-        win.protocol("WM_DELETE_WINDOW", self.close)
-        bind_modal_escape(win, self.close)
-        style = ttk.Style(win)
-        style.theme_use("clam")
-        style.configure("Armor.TEntry", fieldbackground="#3b3022", foreground="#fff0c9", insertcolor="#fff0c9")
-        style.configure("Armor.TCombobox", fieldbackground="#3b3022", background=HEADER, foreground="#fff0c9", arrowcolor=GOLD)
-        style.map("Armor.TCombobox", fieldbackground=[("readonly", "#3b3022")], foreground=[("readonly", "#fff0c9")])
-        style.configure("Armor.Vertical.TScrollbar", background=HEADER, troughcolor=BG, arrowcolor="#f1d28c")
-
-        content = tk.Frame(win, bg=BG)
-        content.pack(fill="both", expand=True, padx=1, pady=1)
-        header = tk.Frame(content, bg=HEADER, height=44, cursor="fleur")
-        header.pack(fill="x")
-        header.pack_propagate(False)
-        title = tk.Label(header, text=text["title"], bg=HEADER, fg="#ffe09a", font=(family, 13, "bold"), padx=14)
-        title.pack(side="left", fill="y")
-        self.count_label = tk.Label(header, bg=HEADER, fg=TEXT, font=(family, 9), padx=14)
-        self.count_label.pack(side="right", fill="y")
-        bind_modal_drag(win, (header, title, self.count_label), lambda: self.bounds, "armor_catalog")
-
-        filters = tk.Frame(content, bg=PANEL, padx=12, pady=8)
-        filters.pack(fill="x", padx=10)
-        row1, row2 = tk.Frame(filters, bg=PANEL), tk.Frame(filters, bg=PANEL)
-        row1.pack(fill="x")
-        row2.pack(fill="x", pady=(7, 0))
-        self.search_var = tk.StringVar()
-        self.gender_var = tk.StringVar(value=self.preferences["gender"])
-        self.category_var = tk.StringVar(value=self.preferences["category"])
-        self.color_var = tk.StringVar(value=self.preferences["color"])
-        self.shoe_dye_mode_var = tk.StringVar(value=self.preferences.get("shoe_dye_mode", "clothing"))
-        self.color_choice_var = tk.StringVar()
-        tk.Label(row1, text=text["search"], bg=PANEL, fg=MUTED, font=(family, 9)).pack(side="left")
-        ttk.Entry(row1, textvariable=self.search_var, width=28, style="Armor.TEntry").pack(side="left", padx=(7, 18))
-        tk.Label(row1, text=text["sort"], bg=PANEL, fg=MUTED, font=(family, 9)).pack(side="left")
-        self.sort_choices = {text["sort_level_asc"]: "level_asc", text["sort_level_desc"]: "level_desc",
-                             text["sort_name"]: "name", text["sort_category"]: "category"}
-        selected_sort = next((label for label, key in self.sort_choices.items() if key == self.preferences["sort"]), text["sort_level_asc"])
-        self.sort_var = tk.StringVar(value=selected_sort)
-        combo = ttk.Combobox(row1, textvariable=self.sort_var, values=tuple(self.sort_choices), state="readonly", width=20, style="Armor.TCombobox")
-        combo.pack(side="left", padx=(7, 0))
-        combo.bind("<<ComboboxSelected>>", lambda _event: self.filter_changed())
-        self.global_color_frame = tk.Frame(row1, bg=PANEL)
-        self.global_color_frame.pack(side="right")
-        for value, label in (("all", text["all"]), ("male", text["male"]), ("female", text["female"])):
-            self.radio(row2, label, self.gender_var, value, family).pack(side="left")
-        tk.Frame(row2, width=22, bg=PANEL).pack(side="left")
-        for value in ("all", "armor", "clothes", "shoes", "outfit"):
-            self.radio(row2, text[value], self.category_var, value, family).pack(side="left")
-        self.search_var.trace_add("write", lambda *_: self.schedule_refresh())
-
-        footer = tk.Frame(content, bg=PANEL, height=44, padx=10, pady=7)
-        footer.pack(side="bottom", fill="x", padx=10, pady=(0, 10))
-        footer.pack_propagate(False)
-        tk.Button(footer, text=text["close"], command=self.close, bg="#3b3022", fg="#f3d68f",
-                  activebackground=HEADER, activeforeground="#fff4d2", relief="flat", bd=0,
-                  padx=18, font=(family, 9, "bold"), cursor="hand2").pack(side="right", fill="y")
-        body = tk.Frame(content, bg=BG)
-        body.pack(fill="both", expand=True, padx=10, pady=8)
-        self.card_canvas = tk.Canvas(body, bg=BG, bd=0, highlightthickness=0)
-        scroll = ttk.Scrollbar(body, orient="vertical", command=self.scrollbar_scroll, style="Armor.Vertical.TScrollbar")
-        def viewport_changed(first, last):
-            scroll.set(first, last)
-            self.schedule_viewport()
-        self.card_canvas.configure(yscrollcommand=viewport_changed)
-        self.card_canvas.pack(side="left", fill="both", expand=True)
-        scroll.pack(side="right", fill="y")
-        self.card_canvas.bind("<Configure>", self.resize_viewport)
-        self.card_canvas.bind("<MouseWheel>", self.scroll_cards)
-        self.card_canvas.configure(takefocus=True)
-        self.canvas_controls = {}
-        self.focused_control = None
-        self.card_canvas.bind("<KeyPress-Tab>", self.focus_next_control)
-        self.card_canvas.bind("<Shift-KeyPress-Tab>", lambda event: self.focus_next_control(event, -1))
-        self.card_canvas.bind("<Return>", self.activate_focused_control)
-        self.card_canvas.bind("<space>", self.activate_focused_control)
-        self.card_canvas.bind("<FocusOut>", lambda _event: self.clear_control_focus())
+        self.render_character()
 
     def radio(self, parent, label, variable, value, family):
         return tk.Radiobutton(parent, text=label, value=value, variable=variable, command=self.filter_changed,
@@ -410,6 +336,7 @@ class ArmorCatalogUI:
             "gender": self.gender_var.get(), "category": self.category_var.get(),
             "sort": self.sort_choices.get(self.sort_var.get(), "level_asc"), "color": self.color_var.get(),
             "shoe_dye_mode": self.shoe_dye_mode_var.get(),
+            "character": self.character.preferences,
         }
         save_preferences(self.preferences, self.preferences_path)
 
@@ -428,24 +355,50 @@ class ArmorCatalogUI:
         self.visible_items = filtered_items(self.items, self.search_var.get(), self.gender_var.get(),
                                             self.category_var.get(), self.locale(),
                                             self.sort_choices.get(self.sort_var.get(), "level_asc"))
+        if self.category_var.get() == 'all':
+            self.visible_items = [item for item in self.visible_items if item['category'] != 'shield']
+        if self.category_var.get() in {'shield', 'weapon', 'accessory', 'ring', 'necklace'} and self.tier_var.get() != 'all':
+            self.visible_items = [item for item in self.visible_items if item.get('tier') == int(self.tier_var.get())]
+        if self.category_var.get() == 'weapon' and self.weapon_type_var.get() != self.texts()['all']:
+            kind = self.weapon_type_choices.get(self.weapon_type_var.get())
+            kinds = kind if isinstance(kind, tuple) else (kind,)
+            self.visible_items = [item for item in self.visible_items if item.get('weapon_type') in kinds]
+        self.sync_equipment_tabs()
         self.update_global_color_controls()
         if self.category_var.get() == "shoes":
             for item in self.visible_items:
                 self.preview_color_id(item, self.color_var.get())
         self.render_cards()
+        if self.selected_id not in {item['id'] for item in self.visible_items}:
+            self.selected_id = None
+        if self.selected_id is None and self.visible_items:
+            first = self.visible_items[0]
+            if first['id'] not in self.card_states:
+                self.build_card(first, 0, 0)
+            self.selected_id = first['id']
+        if self.selected_id and self.comparison_id:
+            from catalog_character import comparison_group
+            if comparison_group(self.items_by_id[self.selected_id]) != comparison_group(self.items_by_id[self.comparison_id]):
+                self.comparison_id = None
+        for item_id in self.displayed_ids:
+            self.update_card(self.card_states[item_id])
+        self.render_details()
+        self.update_wear_button()
 
     def update_global_color_controls(self):
         for child in self.global_color_frame.winfo_children():
             child.destroy()
-        if self.category_var.get() == "all":
+        if self.category_var.get() in {"all", "shield", "weapon", "accessory", "ring", "necklace"}:
             return
         clothing_mode = self.category_var.get() in {"armor", "clothes"} or (
             self.category_var.get() == "shoes" and self.shoe_dye_mode_var.get() == "clothing")
         if self.category_var.get() == "shoes":
             mode_labels = {'zh-TW': ('服裝染色', '鞋子染色'), "ko": ("옷 염색", "신발 염색"), "en": ("Clothing dye", "Shoe dye"),
                            "ja": ("服の染色", "靴の染色")}.get(self.locale(), ("Clothing dye", "Shoe dye"))
+            modes = tk.Frame(self.global_color_frame, bg=PANEL)
+            modes.pack(fill="x")
             for value, label in zip(("clothing", "shoe"), mode_labels):
-                tk.Radiobutton(self.global_color_frame, text=label, value=value,
+                tk.Radiobutton(modes, text=label, value=value,
                                variable=self.shoe_dye_mode_var, command=self.change_shoe_dye_mode,
                                bg=PANEL, fg=TEXT, selectcolor=BG, activebackground=PANEL,
                                font=(modal_font_family(self.master, self.language()), 9)).pack(side="left")
@@ -464,10 +417,12 @@ class ArmorCatalogUI:
         self.color_choice_ids = {label: color_id for label, color_id in choices}
         selected_label = next(label for label, color_id in choices if color_id == self.color_var.get())
         self.color_choice_var.set(selected_label)
-        tk.Label(self.global_color_frame, text=self.texts()["color"], bg=PANEL, fg=MUTED,
+        color_row = tk.Frame(self.global_color_frame, bg=PANEL)
+        color_row.pack(fill="x")
+        tk.Label(color_row, text=self.texts()["color"], bg=PANEL, fg=MUTED,
                  font=(modal_font_family(self.master, self.language()), 9)).pack(side="left", padx=(0, 7))
         combo = ttk.Combobox(
-            self.global_color_frame, textvariable=self.color_choice_var,
+            color_row, textvariable=self.color_choice_var,
             values=tuple(label for label, _color_id in choices), state="readonly", width=14,
             style="Armor.TCombobox",
         )
@@ -508,13 +463,12 @@ class ArmorCatalogUI:
             state["color"] = color_index_for_selection(state["item"], self.preview_color_id(state["item"], selected))
             self.update_card(state)
 
+        self.refresh_detail_color()
+
     def render_cards(self):
         self.stop_wheel()
         self.viewport_layout = None
         self.clear_control_focus()
-        for state in self.card_states.values():
-            state["card"].place_forget()
-        self.displayed_ids.clear()
         if self.no_results_label is not None:
             self.card_canvas.delete(self.no_results_label)
             self.no_results_label = None
@@ -532,8 +486,10 @@ class ArmorCatalogUI:
 
     def resize_viewport(self, _event=None):
         width = self.card_canvas.winfo_width()
+        self.card_height = self.measure_card_height()
+        self.viewport_layout = None
         # Only canvas primitives are scrolled; no embedded native windows.
-        height = max(100, self.card_row_count * (CARD_HEIGHT + 8) + 10)
+        height = max(100, self.card_row_count * (self.card_height + 8) + 10)
         self.card_canvas.configure(scrollregion=(0, 0, width, height))
         self.schedule_viewport()
 
@@ -547,7 +503,7 @@ class ArmorCatalogUI:
             self.viewport_job = None
         if not self.window or not self.window.winfo_exists():
             return
-        row_height = CARD_HEIGHT + 8
+        row_height = self.card_height + 8
         top = max(0, self.card_canvas.canvasy(0) - 5)
         height = max(1, self.card_canvas.winfo_height())
         first = max(0, int(top // row_height) - 1) * CARD_COLUMNS
@@ -575,92 +531,10 @@ class ArmorCatalogUI:
         if self.focused_control and self.canvas_controls[self.focused_control]["item_id"] not in wanted:
             self.clear_control_focus()
 
-    def place_card(self, card, row, column):
-        column_width = self.card_canvas.winfo_width() / CARD_COLUMNS
-        card.place(x=round(column_width * column + (column_width - CARD_WIDTH) / 2),
-                   y=5 + row * (CARD_HEIGHT + 8) + 4)
-
-    def build_card(self, item, row, column):
-        text = self.texts()
-        control_font = (self.font_family, 12, "bold")
-        card = CardDrawing(self.card_canvas, f"card:{item['id']}")
-        self.rounded_rectangle(card, 2, 2, CARD_WIDTH - 2, CARD_HEIGHT - 2, 13, fill=CARD_BG, outline="#5c5044", width=1)
-        image_tag = f"image:{item['id']}"
-        card.create_rectangle(16, 32, 186, 182, fill="#151310", outline="", tags=image_tag)
-        image_label = card.create_image(16, 32, anchor="nw", tags=image_tag)
-        image_fallback = card.create_text(101, 107, text="暫無圖片" if self.language() == "ZH" else "No image", fill=MUTED, tags=image_tag)
-        title_label = card.create_text(206, 31, fill="#f2d995", anchor="w", font=self.title_font)
-        meta = f'{text[item["gender"]]} · {text[item["category"]]}'
-        if item.get("category") != "shoes":
-            meta += f' · Lv.{item.get("required_level", 0)}'
-        card.create_text(16, 7, text=meta, fill=MUTED, anchor="nw", width=170,
-                         font=(current_font_family(), 8))
-        stat_widgets = {}
-        for row_index, (metric, label_text) in enumerate((("ac", "AC"), ("dc", "DC"), ("weight", text["weight"]))):
-            row_y = 66 + row_index * 23
-            card.create_text(206, row_y + 13, text=label_text, fill="#f2d995", anchor="w",
-                             font=(current_font_family(), 10, "bold"))
-            base_label = card.create_text(336, row_y + 13, fill=TEXT, anchor="e",
-                                          font=(current_font_family(), 10, "bold"))
-            bonus_label = card.create_text(396, row_y + 13, fill=GOLD, anchor="e",
-                                           font=(current_font_family(), 10, "bold"))
-            total_label = card.create_text(468, row_y + 13, fill="#e36a5d", anchor="e",
-                                           font=(current_font_family(), 10, "bold"))
-            stat_widgets[metric] = (base_label, bonus_label, total_label)
-        set_effect = item.get("set_effect")
-        set_var = tk.BooleanVar(value=False)
-        set_check = None
-        if isinstance(set_effect, dict):
-            required_ref = set_effect.get("required_item", {})
-            required = self.items_by_id.get(required_ref.get("id"), required_ref)
-            full_set_name = f'{text["set"]}: {localized_name(required, self.locale())}'
-            set_font = tkfont.Font(root=self.master, family=current_font_family(), size=8)
-            short_set_name = ellipsize(full_set_name, set_font, 145)
-            set_check = self.draw_control(
-                card, item["id"], "set", (16, 182, 186, 206),
-                "[ ] " + short_set_name, ("Noto Sans KR", 8),
-                lambda value=item["id"]: self.toggle_set(value),
-            )
-            if short_set_name != full_set_name:
-                self.card_canvas.tag_bind(set_check, "<Enter>",
-                    lambda event, value=full_set_name: self.show_control_tooltip(event, value))
-                self.card_canvas.tag_bind(set_check, "<Leave>", self.hide_name_tooltip)
-        if item.get("category") != "outfit":
-            for name, label, x, delta in (("minus", "−", 400, -1), ("plus", "+", 444, 1)):
-                self.draw_control(card, item["id"], name, (x, 155, x + 40, 185),
-                                  label, control_font,
-                                  lambda value=item["id"], step=delta: self.adjust_enhancement(value, step))
-        effect_width = 280 if item.get("category") == "outfit" else 195
-        effect_label = card.create_text(
-            206, 172, fill=MUTED, anchor="w", justify="left", width=effect_width,
-            font=(current_font_family(), 8),
-        )
-        colors = item.get("colors") or []
-        selected_color = catalog_color_selection(self.category_var.get(), self.color_var.get())
-        initial_color = color_index_for_selection(item, self.preview_color_id(item, selected_color))
-        state = {"item": item, "card": card, "color": initial_color, "enhancement": 0, "image": image_label,
-                 "set_var": set_var, "set_check": set_check, "title_label": title_label,
-                 "stat_widgets": stat_widgets,
-                 "effect_label": effect_label, "image_fallback": image_fallback}
-        self.card_states[item["id"]] = state
-        self.card_canvas.tag_bind(image_tag, "<Button-1>", lambda _event, value=item: self.show_variants(value))
-        self.update_card(state)
-        self.place_card(card, row, column)
-
-    def draw_control(self, card, item_id, name, box, label, font, command):
-        tag = f"control:{item_id}:{name}"
-        x1, y1, x2, y2 = box
-        border = card.create_rectangle(*box, fill="#3b3022", outline="#3b3022", tags=tag)
-        text_id = card.create_text((x1 + x2) / 2, (y1 + y2) / 2,
-                                   text=label, fill=TEXT, font=font, tags=tag)
-        self.canvas_controls[tag] = {"item_id": item_id, "border": border, "text": text_id,
-                                     "label": label, "command": command}
-        self.card_canvas.tag_bind(tag, "<Button-1>", lambda _event: self.activate_control(tag))
-        return tag
-
     def clear_control_focus(self):
         if self.focused_control in self.canvas_controls:
-            self.card_canvas.itemconfigure(self.canvas_controls[self.focused_control]["border"], outline="#3b3022")
+            control = self.canvas_controls[self.focused_control]
+            self.update_card(self.card_states[control["item_id"]])
         self.focused_control = None
 
     def activate_control(self, tag):
@@ -688,70 +562,6 @@ class ArmorCatalogUI:
         if self.focused_control in self.canvas_controls:
             self.canvas_controls[self.focused_control]["command"]()
             return "break"
-
-    def toggle_set(self, item_id):
-        state = self.card_states[item_id]
-        state["set_var"].set(not state["set_var"].get())
-        control = self.canvas_controls[state["set_check"]]
-        label = ("[x] " if state["set_var"].get() else "[ ] ") + control["label"][4:]
-        self.card_canvas.itemconfigure(control["text"], text=label)
-        self.update_card(state)
-
-    def show_control_tooltip(self, event, text):
-        self.card_canvas._armor_full_text = text
-        self.show_name_tooltip(event)
-
-    def update_card(self, state):
-        item, colors = state["item"], state["item"].get("colors") or []
-        if colors:
-            state["color"] %= len(colors)
-            color = colors[state["color"]]
-            label = self.store.color_labels(item.get("category"), self.locale()).get(str(color.get("id")), str(color.get("id")))
-            self.show_card_image(state, color.get("image"))
-        active_set = item.get("set_effect") if state["set_var"].get() else None
-        result = enhanced_stats(item, state["enhancement"], self.store.enhancement_steps(item.get("category")), active_set)
-        level = state["enhancement"]
-        full_title = f'{localized_name(item, self.locale())}{f" +{level}" if level else ""}'
-        state["card"].itemconfigure(state["title_label"], text=ellipsize(full_title, self.title_font, 270))
-        stats = item.get("stats") or {}
-        for metric, widgets in state["stat_widgets"].items():
-            base_label, bonus_label, total_label = widgets
-            base = stats.get(metric, 0)
-            total = result.get(metric, base) if result else base
-            bonus = total - base
-            state["card"].itemconfigure(base_label, text=str(base))
-            state["card"].itemconfigure(bonus_label, text=f'{bonus:+d}')
-            state["card"].itemconfigure(total_label, text=f'({total})')
-        extra = []
-        extra.extend(self.texts()[key] for key in outfit_effect_keys(item))
-        if active_set and result:
-            if result.get("move_speed_percent"):
-                extra.append(f'{self.texts()["move_speed"]} +{result["move_speed_percent"]}%')
-            if result.get("poison_resistance"):
-                extra.append(f'{self.texts()["poison_resistance"]} +{result["poison_resistance"]}')
-            if result.get("disease_resistance"):
-                extra.append(f'{self.texts()["disease_resistance"]} +{result["disease_resistance"]}')
-        state["card"].itemconfigure(state["effect_label"], text=" · ".join(extra))
-
-    def show_card_image(self, state, relative):
-        try:
-            photo = self.image_cache.get(relative)
-            if photo is None:
-                photo = ImageTk.PhotoImage(zoom_transparent_sprite(self.store.image(relative), (170, 150), 2.5))
-                self.image_cache[relative] = photo
-            state["card"].itemconfigure(state["image"], image=photo)
-            state["card"].itemconfigure(state["image_fallback"], text="")
-            state["photo"] = photo
-        except Exception:
-            state["card"].itemconfigure(state["image"], image="")
-            state["card"].itemconfigure(state["image_fallback"], text="暫無圖片" if self.language() == "ZH" else "No image")
-
-    def adjust_enhancement(self, item_id, delta):
-        state = self.card_states.get(item_id)
-        if state:
-            maximum = len(self.store.enhancement_steps(state["item"].get("category")))
-            state["enhancement"] = max(0, min(maximum, state["enhancement"] + delta))
-            self.update_card(state)
 
     def show_variants(self, item):
         if self.variant_window and self.variant_window.winfo_exists():
@@ -904,7 +714,7 @@ class ArmorCatalogUI:
         return "break"
 
     def scroll_limits(self):
-        total = max(100, self.card_row_count * (CARD_HEIGHT + 8) + 10)
+        total = max(100, self.card_row_count * (self.card_height + 8) + 10)
         return total, max(0.0, total - self.card_canvas.winfo_height())
 
     def flush_wheel(self):
@@ -947,14 +757,15 @@ class ArmorCatalogUI:
         return canvas.create_polygon(points, smooth=True, splinesteps=24, **kwargs)
 
     def cancel_pending_jobs(self):
-        for name in ("refresh_job", "viewport_job", "wheel_job"):
-            job = getattr(self, name)
+        for name in ("refresh_job", "viewport_job", "wheel_job", "center_layout_job", "effect_job"):
+            job = getattr(self, name, None)
             if job is not None:
                 self.window.after_cancel(job)
                 setattr(self, name, None)
         self.wheel_target = None
 
     def close(self):
+        self.close_character_settings()
         self.hide_name_tooltip()
         self.close_variants()
         if self.window and self.window.winfo_exists():

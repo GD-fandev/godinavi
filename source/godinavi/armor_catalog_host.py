@@ -152,6 +152,10 @@ def run_catalog_process(project_dir, language):
     from . import armor_catalog_ui
     from .ui_fonts import register_bundled_fonts, apply_tk_default_fonts
     from v2_runtime_assets import installed_data_root, materialize_runtime_assets
+    # Load NumPy/native renderer DLLs before the Windows CRT stdin reader
+    # blocks. Loading them afterwards can stall until another IPC command
+    # arrives, making the first open appear to require a second click.
+    import catalog_glow
 
     ensure_catalog_stdio()
     if os.name == 'nt':
