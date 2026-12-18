@@ -4,6 +4,7 @@ from godinavi.ui_fonts import current_font_family
 from auto_ui.mode import legacy_enabled
 from auto_ui.region_display import exclude_from_capture
 from auto_ui.service import service as auto_regions
+from auto_ui.diagnostics import emit as emit_ocr_diagnostic
 from godinavi.process_match import matches_game_process
 from languages import language_badge
 import ctypes
@@ -3629,6 +3630,8 @@ class MapEngine:
     def current_bbox(self, kind="name", allow_default=False):
         hwnd = self.find_target()
         client = self.get_stable_client_rect()
+        emit_ocr_diagnostic('map_region_request', hwnd=hwnd, client_rect=client,
+                            manual=legacy_enabled(self.config), kind=kind)
         if not client:
             return None
         if not legacy_enabled(self.config):
@@ -3678,6 +3681,9 @@ class MapEngine:
         save_config(self.config)
 
     def toggle_calibration(self):
+        emit_ocr_diagnostic('map_region_display_toggle', interval=0,
+                            manual=legacy_enabled(self.config),
+                            auto_viewing_before=getattr(self, 'auto_region_viewing', False))
         if not legacy_enabled(self.config):
             self.auto_region_viewing = not getattr(self, "auto_region_viewing", False)
             if self.auto_region_viewing:
@@ -3728,6 +3734,8 @@ class MapEngine:
     def update_region_window(self, kind, region_window):
         bbox = self.current_bbox(kind, allow_default=True)
         if not bbox or not self.target_hwnd or user32.IsIconic(self.target_hwnd):
+            emit_ocr_diagnostic('map_region_hidden_'+kind, bbox=bbox, hwnd=self.target_hwnd,
+                                reason='no_bbox' if not bbox else 'no_window_or_minimized')
             region_window.withdraw()
             return
         self.capture_bboxes[kind] = bbox
@@ -3750,6 +3758,7 @@ class MapEngine:
             y = height - handle - 2
             canvas.create_oval(x, y, x + handle, y + handle, fill="white", outline=color, width=2)
         show_above_owner(region_window, self.target_hwnd, left, top)
+        emit_ocr_diagnostic('map_region_shown_'+kind, bbox=bbox, read_only=read_only)
 
     def region_press(self, event, kind):
         if not legacy_enabled(self.config):

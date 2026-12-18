@@ -2,6 +2,41 @@
   "schemaVersion": 2,
   "entries": [
     {
+      "id": "client-3.3.2",
+      "kind": "client",
+      "version": "3.3.2",
+      "components": [
+        "core"
+      ],
+      "publishedAt": "2026-12-18T21:22:59Z",
+      "changes": {
+        "KR": {
+          "summary": "가디내비",
+          "details": [
+            "[오류 수정]\n\n  • 자동 OCR 영역 인식\n      · 게임 UI 배율에 따라 자동 OCR 영역을 찾지 못하던 문제를 수정했습니다.\n"
+          ]
+        },
+        "JP": {
+          "summary": "ガディナビ",
+          "details": [
+            "[不具合修正]\n\n  • OCR領域の自動認識\n      · ゲームUIの表示倍率によってOCR領域を自動認識できない問題を修正しました。\n"
+          ]
+        },
+        "EN": {
+          "summary": "GodiNavi",
+          "details": [
+            "[Bug Fixes]\n\n  • Automatic OCR Region Detection\n      · Fixed an issue where automatic OCR region detection failed at certain game UI scales.\n"
+          ]
+        },
+        "TW": {
+          "summary": "GodiNavi",
+          "details": [
+            "[錯誤修正]\n\n  • OCR 區域自動辨識\n      · 修正遊戲 UI 縮放比例導致無法自動辨識 OCR 區域的問題。\n"
+          ]
+        }
+      }
+    },
+    {
       "id": "client-3.3.1",
       "kind": "client",
       "version": "3.3.1",

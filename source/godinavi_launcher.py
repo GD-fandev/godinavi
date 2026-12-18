@@ -10,6 +10,9 @@ from v2_core_health import write_health_token
 
 
 def run():
+    from auto_ui.diagnostics import emit
+    emit('core_entry', interval=0, mode='health_check' if '--v2-health-check' in sys.argv[1:] else
+         'catalog' if '--equipment-catalog' in sys.argv[1:] else 'app')
     if "--equipment-catalog" in sys.argv[1:]:
         parser = argparse.ArgumentParser()
         parser.add_argument("--equipment-catalog", action="store_true")

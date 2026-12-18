@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from desktop_capture import DesktopCapture
 from PIL import ImageGrab
+from auto_ui.diagnostics import emit, frame_summary
 
 
 class CaptureCoordinator:
@@ -26,8 +27,10 @@ class CaptureCoordinator:
         self._closed = False
         try:
             self.camera = DesktopCapture()
-        except Exception:
+        except Exception as exc:
             self.backend = "ImageGrab fallback"
+            emit('capture_backend_init_failed', error=exc)
+        emit('capture_backend_ready', backend=self.backend)
 
     def request_frame(self, client_rect):
         """UI consumers poll a single capture job; they never wait on its lock."""
@@ -46,8 +49,8 @@ class CaptureCoordinator:
                         age = time.monotonic() - captured_at
                         if age > 1.0:
                             result = None
-                except Exception:
-                    pass
+                except Exception as exc:
+                    emit('capture_worker_exception', error=exc)
             if result is None or age >= self.max_age_seconds:
                 self._requested_rect = rect
                 self._future_generation = self._request_generation
@@ -74,10 +77,12 @@ class CaptureCoordinator:
 
             started = time.perf_counter()
             cpu_started = time.process_time()
+            emit('capture_begin', backend=self.backend, rect=rect)
             if self.camera is not None:
                 try:
                     frame, _info = self.camera.capture_client(rect)
-                except Exception:
+                except Exception as exc:
+                    emit('capture_failed', error=exc, backend=self.backend, rect=rect)
                     # Output topology/access can change after a monitor switch.
                     # Release duplicated outputs and retry on the next tick.
                     self.camera.close()
@@ -93,6 +98,9 @@ class CaptureCoordinator:
                     time.process_time() - cpu_started,
                 )
             if frame is not None:
+                emit('capture_ok', backend=self.backend, rect=rect,
+                     elapsed_ms=round((time.perf_counter()-started)*1000, 1),
+                     details=lambda: frame_summary(frame))
                 self.cached_rect = rect
                 self.cached_frame = frame
                 self.cached_at = time.monotonic()

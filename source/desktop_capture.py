@@ -1,5 +1,6 @@
 """DXGI full-output capture followed by client cropping; no GDI fallback."""
 from PIL import Image
+from auto_ui.diagnostics import emit
 
 
 def intersect(a, b):
@@ -26,6 +27,9 @@ class DesktopCapture:
         for device_id, device_outputs in enumerate(self.module.__dict__["__factory"].outputs):
             for output_id, output in enumerate(device_outputs):
                 output.update_desc()
+                emit(f'capture_output_{device_id}_{output_id}', attached=bool(output.attached_to_desktop),
+                     desktop_rect=(output.desc.DesktopCoordinates.left, output.desc.DesktopCoordinates.top,
+                                   output.desc.DesktopCoordinates.right, output.desc.DesktopCoordinates.bottom))
                 if not output.attached_to_desktop:
                     continue
                 r = output.desc.DesktopCoordinates
