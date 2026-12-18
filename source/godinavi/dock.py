@@ -1,3 +1,4 @@
+import window_policy as wp
 from godinavi.ui_fonts import current_font_family
 from languages import language_badge
 import tkinter as tk
@@ -278,7 +279,7 @@ class OverlayDock:
         if self.locked or not self.root.winfo_viewable():
             return
         left, top, right, bottom = self.button_bar_screen_rect()
-        client = self.client_rect_provider() if self.client_rect_provider else None
+        client = wp.dock.bounds(self.client_rect_provider()) if self.client_rect_provider else None
         header = self._ensure_edit_header()
         grip = self._ensure_edit_grip()
         header_height = 28
@@ -892,7 +893,13 @@ class OverlayDock:
         if not self.drag_origin:
             return
         start_x, start_y, window_x, window_y = self.drag_origin
-        self.root.geometry(f"+{window_x + event.x_root - start_x}+{window_y + event.y_root - start_y}")
+        x, y = window_x + event.x_root - start_x, window_y + event.y_root - start_y
+        if wp.client:
+            l, t, r, b = self.button_bar_screen_rect()
+            dx, dy = l-self.root.winfo_x(), t-self.root.winfo_y()
+            x, y = wp.dock.fit(wp.client, x+dx, y+dy, r-l, b-t)
+            x, y = x-dx, y-dy
+        self.root.geometry(f"+{x}+{y}")
         self._position_edit_chrome()
 
     def _stop_drag(self, _event):

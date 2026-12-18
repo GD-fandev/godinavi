@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import window_policy as wp
 import json
 import os
 from pathlib import Path
@@ -72,6 +73,51 @@ def modal_geometry(requested_width, requested_height, bounds, saved_offset=None,
     return width, height, x, y
 
 
+def track(window, key=None):
+    """Called for ordinary dialogs; special overlays have their own layout loops."""
+    if not hasattr(window, "bind") or getattr(window, "_placement_bound", False):
+        return
+    window._placement_bound = True
+    state = {}
+
+    def sync():
+        state["job"] = None
+        if not window.winfo_exists() or not window.winfo_viewable():
+            return
+        rect = wp.reference(wp.client)
+        if rect and not getattr(window, "_modal_dragging", False) and not getattr(window, "_resizing", False):
+            x, y = window.winfo_x(), window.winfo_y()
+            width, height = window.winfo_width(), window.winfo_height()
+            if state.get("last") != (x, y) or state.get("restricted") != wp.restricted():
+                state["restricted"] = wp.restricted()
+                state["offset"] = (x-rect[0], y-rect[1])
+            dx, dy = state["offset"]
+            l, t, r, b = wp.bounds(rect)
+            size = min(width, r-l), min(height, b-t)
+            pos = wp.fit(rect, rect[0]+dx, rect[1]+dy, *size)
+            if size != (width, height):
+                window.geometry(f"{size[0]}x{size[1]}+{pos[0]}+{pos[1]}")
+            elif pos != (x, y):
+                move_modal(window, *pos)
+            state["last"] = pos
+        state["job"] = window.after(80, sync)
+
+    def mapped(event):
+        if event.widget is window and not state.get("job"):
+            state.clear()
+            state["job"] = window.after_idle(sync)
+
+    def cancel(event):
+        if event.widget is window and state.get("job"):
+            window.after_cancel(state["job"])
+            state.clear()
+
+    window.bind("<Destroy>", cancel, add="+")
+    window.bind("<Map>", mapped, add="+")
+    if window.winfo_viewable():
+        state["job"] = window.after_idle(sync)
+
+
 def place_modal(window, minimum_width=600, minimum_height=500, position_key=None):
     window.update_idletasks()
     requested_width = max(minimum_width, window.winfo_reqwidth())
@@ -83,6 +129,14 @@ def place_modal(window, minimum_width=600, minimum_height=500, position_key=None
     saved = _positions().get(position_key, {}) if position_key else {}
     offset = (saved.get("x"), saved.get("y")) if isinstance(saved.get("x"), (int, float)) and isinstance(saved.get("y"), (int, float)) else None
     width, height, x, y = modal_geometry(requested_width, requested_height, bounds, offset)
+    if not wp.restricted():
+        ref = wp.reference(bounds)
+        left, top, right, bottom = wp.desktop()
+        width, height = min(requested_width, right-left), min(requested_height, bottom-top)
+        if offset:
+            x, y = ref[0]+offset[0], ref[1]+offset[1]
+        x, y = wp.fit(bounds, x, y, width, height)
+    track(window, position_key)
     window.geometry(f"{width}x{height}+{x}+{y}")
     if owner:
         attach_above(window, owner, x, y)
@@ -117,8 +171,8 @@ class ModalDrag:
             return
         sx, sy, ox, oy = self.origin
         x, y = ox + event.x_root - sx, oy + event.y_root - sy
-        if self.bounds:
-            left, top, right, bottom = self.bounds
+        if wp.client or self.bounds:
+            left, top, right, bottom = wp.bounds(wp.client or self.bounds)
             x = max(left, min(x, right - self.size[0]))
             y = max(top, min(y, bottom - self.size[1]))
         self.pending = (round(x), round(y))
@@ -148,7 +202,7 @@ class ModalDrag:
         self.origin = None
         self.window._modal_dragging = False
         if self.position_key and self.bounds and self.last_position:
-            _save_position(self.position_key, *self.last_position, self.bounds)
+            _save_position(self.position_key, *self.last_position, wp.reference(wp.client or self.bounds))
         if self.on_stop:
             self.on_stop(event)
 
@@ -160,6 +214,8 @@ class ModalDrag:
 
 def bind_modal_drag(window, widgets, bounds_provider=None, position_key=None, *, on_start=None, on_stop=None):
     drag = ModalDrag(window, bounds_provider, position_key, on_start, on_stop)
+    if on_stop is None:
+        track(window, position_key)
     window._modal_drag = drag
     for widget in widgets:
         widget.bind("<ButtonPress-1>", drag.start)

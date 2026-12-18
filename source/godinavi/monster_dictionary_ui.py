@@ -1,3 +1,4 @@
+import window_policy as wp
 from godinavi.ui_fonts import current_font_family
 from modal_window import bind_modal_drag
 import tkinter as tk
@@ -694,7 +695,7 @@ class MonsterDictionaryUI:
 
     def position_monster_overlay(self):
         window = self.monster_overlay_window
-        rect = self.target_rect_provider() if self.target_rect_provider else None
+        rect = wp.monsters.reference(self.target_rect_provider()) if self.target_rect_provider else None
         if not window or not rect:
             return
         window.update_idletasks()
@@ -704,10 +705,7 @@ class MonsterDictionaryUI:
         saved_y = self.settings.get("monster_list_overlay_offset_y")
         x = left + int(saved_x) if isinstance(saved_x, (int, float)) else left + max(0, (right - left - width) // 2)
         y = top + int(saved_y) if isinstance(saved_y, (int, float)) else top + 8
-        if not isinstance(saved_x, (int, float)):
-            x = max(left, min(x, right - width))
-        if not isinstance(saved_y, (int, float)):
-            y = max(top, min(y, bottom - height))
+        x, y = wp.monsters.fit(rect, x, y, width, height)
         owner = self.owner_hwnd_provider() if self.owner_hwnd_provider else None
         if owner:
             attach_above(window, owner, x, y)
@@ -795,7 +793,10 @@ class MonsterDictionaryUI:
         start_x, start_y, origin_x, origin_y = self.monster_overlay_drag_origin
         x = origin_x + event.x_root - start_x
         y = origin_y + event.y_root - start_y
-        self.monster_overlay_window.geometry(f"+{round(x)}+{round(y)}")
+        win = self.monster_overlay_window
+        rect = wp.monsters.reference(self.target_rect_provider()) if self.target_rect_provider else None
+        x, y = wp.monsters.fit(rect, x, y, win.winfo_width(), win.winfo_height())
+        win.geometry(f"+{round(x)}+{round(y)}")
         self.position_monster_overlay_edit_chrome()
 
     def end_monster_overlay_drag(self, event):
@@ -810,7 +811,7 @@ class MonsterDictionaryUI:
 
     def save_monster_overlay_position(self):
         window = self.monster_overlay_window
-        rect = self.target_rect_provider() if self.target_rect_provider else None
+        rect = wp.monsters.reference(self.target_rect_provider()) if self.target_rect_provider else None
         if not self.overlay_window_exists(window) or not rect:
             return
         self.settings["monster_list_overlay_offset_x"] = window.winfo_x() - rect[0]
@@ -835,7 +836,7 @@ class MonsterDictionaryUI:
             event.x_root, event.y_root, self.monster_overlay_scale,
             self.monster_overlay_window.winfo_width(), self.monster_overlay_window.winfo_height(),
         )
-        rect = self.target_rect_provider() if self.target_rect_provider else None
+        rect = wp.monsters.reference(self.target_rect_provider()) if self.target_rect_provider else None
         if rect:
             self.settings["monster_list_overlay_offset_x"] = self.monster_overlay_window.winfo_x() - rect[0]
             self.settings["monster_list_overlay_offset_y"] = self.monster_overlay_window.winfo_y() - rect[1]
@@ -1012,14 +1013,14 @@ class MonsterDictionaryUI:
         grip = self.ensure_monster_overlay_grip()
         lock = self.ensure_monster_overlay_lock()
         x, y, width, height = bar.winfo_x(), bar.winfo_y(), bar.winfo_width(), bar.winfo_height()
-        rect = self.target_rect_provider() if self.target_rect_provider else None
+        rect = wp.monsters.bounds(self.target_rect_provider()) if self.target_rect_provider else None
         vertical_header_on_right = False
         vertical_header_height = 0
         if self.monster_overlay_orientation == "vertical":
             header_width = 58
             vertical_header_height = max(110, height)
             header_x = x - header_width - 4
-            if header_x < 0:
+            if header_x < (rect[0] if rect else 0):
                 header_x = x + width + 4
                 vertical_header_on_right = True
             header.geometry(f"{header_width}x{vertical_header_height}+{header_x}+{y}")

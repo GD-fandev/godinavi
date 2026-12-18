@@ -55,6 +55,7 @@ TEXT = {'색상': {'ZH': '顏色', 'KR': '색상', 'JP': '色', 'EN': 'Color'},
  '시설 위치': {'ZH': '設施標記', 'KR': '시설 위치', 'JP': '施設の位置', 'EN': 'Facility markers'}}
 
 TEXT['시설버튼 크기'] = {'ZH': '設施按鈕大小', 'KR': '시설버튼 크기', 'JP': '施設ボタンサイズ', 'EN': 'Facility button size'}
+TEXT['시설 일러스트'] = {'ZH': '設施插圖', 'KR': '시설 일러스트', 'JP': '施設イラスト', 'EN': 'Facility art'}
 
 TEXT['지형 숨김 시 배경색'] = {'ZH': '隱藏地形時的背景色', 'KR': '지형 숨김 시 배경색', 'JP': '地形非表示時の背景色', 'EN': 'Background color when terrain is hidden'}
 

@@ -1,3 +1,5 @@
+import window_policy as wp
+from godinavi import overlay_positions
 from godinavi.ui_fonts import current_font_family
 from auto_ui.mode import legacy_enabled
 from auto_ui.service import service as auto_regions
@@ -73,8 +75,8 @@ DOCK_TEXTS = {'ZH': {'buff_manual_settings': '手動啟動模式按鍵設定',
      'map_adjust': '調整地圖位置／大小',
      'ocr_edit': '編輯 OCR 範圍',
      'world_map': '開啟世界地圖（F10）',
-     'map_boundary_on': '邊界鎖定：開啟',
-     'map_boundary_off': '邊界鎖定：關閉',
+     'map_boundary_on': '浮動視窗預設邊界鎖定：開啟',
+     'map_boundary_off': '浮動視窗預設邊界鎖定：關閉',
      'pk_alert_on': 'PK 區域提醒：開啟',
      'pk_alert_off': 'PK 區域提醒：關閉',
      'maze_mode_on': '迷宮地圖模式：開啟',
@@ -117,7 +119,7 @@ DOCK_TEXTS = {'ZH': {'buff_manual_settings': '手動啟動模式按鍵設定',
     "KR": {
         "buff_manual_settings": "수동시작모드 키설정",
         "buff_manual": "수동시작모드", "in_use": "사용중", "not_in_use": "미사용중",
-        "map": "지도", "map_adjust": "지도 위치·크기 조절", "ocr_edit": "OCR 영역 편집", "world_map": "월드맵 열기 (F10)", "map_boundary_on": "영역제한: 사용중", "map_boundary_off": "영역제한: 미사용중", "pk_alert_on": "PK존 알림: 사용중", "pk_alert_off": "PK존 알림: 미사용중", "maze_mode_on": "미궁 지도 모드: 사용중", "maze_mode_off": "미궁 지도 모드: 미사용중",
+        "map": "지도", "map_adjust": "지도 위치·크기 조절", "ocr_edit": "OCR 영역 편집", "world_map": "월드맵 열기 (F10)", "map_boundary_on": "오버레이 기본 영역 제한: 사용중", "map_boundary_off": "오버레이 기본 영역 제한: 미사용중", "pk_alert_on": "PK존 알림: 사용중", "pk_alert_off": "PK존 알림: 미사용중", "maze_mode_on": "미궁 지도 모드: 사용중", "maze_mode_off": "미궁 지도 모드: 미사용중",
         "portal": "포탈", "portal_edit": "포탈 장소 편집", "preset": "프리셋 전환", "portal_bar": "포탈 바",
         "buff": "버프 타이머", "buff_region": "버프 인식 영역 편집", "buff_toggle": "타이머 표시/숨김", "buff_size": "버프 창 조정",
         "durability": "내구도 감시", "durability_settings": "내구도 감시 설정", "durability_toggle": "내구도 감시",
@@ -131,7 +133,7 @@ DOCK_TEXTS = {'ZH': {'buff_manual_settings': '手動啟動模式按鍵設定',
     "JP": {
         "buff_manual_settings": "手動開始モードのキー設定",
         "buff_manual": "手動開始モード", "in_use": "使用中", "not_in_use": "未使用",
-        "map": "地図", "map_adjust": "地図の位置・サイズ調整", "ocr_edit": "OCR領域を編集", "world_map": "ワールドマップを開く (F10)", "map_boundary_on": "領域制限: 使用中", "map_boundary_off": "領域制限: 未使用", "pk_alert_on": "PKゾーン通知: 使用中", "pk_alert_off": "PKゾーン通知: 未使用", "maze_mode_on": "迷宮マップモード: 使用中", "maze_mode_off": "迷宮マップモード: 未使用",
+        "map": "地図", "map_adjust": "地図の位置・サイズ調整", "ocr_edit": "OCR領域を編集", "world_map": "ワールドマップを開く (F10)", "map_boundary_on": "オーバーレイの既定の領域制限: 使用中", "map_boundary_off": "オーバーレイの既定の領域制限: 未使用", "pk_alert_on": "PKゾーン通知: 使用中", "pk_alert_off": "PKゾーン通知: 未使用", "maze_mode_on": "迷宮マップモード: 使用中", "maze_mode_off": "迷宮マップモード: 未使用",
         "portal": "ポータル", "portal_edit": "ポータル地点を編集", "preset": "プリセット切替", "portal_bar": "ポータルバー",
         "buff": "バフタイマー", "buff_region": "バフ認識領域を編集", "buff_toggle": "タイマー 表示/非表示", "buff_size": "バフ画面調整",
         "durability": "耐久度監視", "durability_settings": "耐久度監視設定", "durability_toggle": "耐久度監視",
@@ -145,7 +147,7 @@ DOCK_TEXTS = {'ZH': {'buff_manual_settings': '手動啟動模式按鍵設定',
     "EN": {
         "buff_manual_settings": "Manual start mode key settings",
         "buff_manual": "Manual start mode", "in_use": "Enabled", "not_in_use": "Disabled",
-        "map": "Map", "map_adjust": "Adjust map position/size", "ocr_edit": "Edit OCR region", "world_map": "Open world map (F10)", "map_boundary_on": "Boundary lock: Enabled", "map_boundary_off": "Boundary lock: Disabled", "pk_alert_on": "PK zone alerts: Enabled", "pk_alert_off": "PK zone alerts: Disabled", "maze_mode_on": "Labyrinth Map Mode: Enabled", "maze_mode_off": "Labyrinth Map Mode: Disabled",
+        "map": "Map", "map_adjust": "Adjust map position/size", "ocr_edit": "Edit OCR region", "world_map": "Open world map (F10)", "map_boundary_on": "Default overlay boundary lock: Enabled", "map_boundary_off": "Default overlay boundary lock: Disabled", "pk_alert_on": "PK zone alerts: Enabled", "pk_alert_off": "PK zone alerts: Disabled", "maze_mode_on": "Labyrinth Map Mode: Enabled", "maze_mode_off": "Labyrinth Map Mode: Disabled",
         "portal": "Portal", "portal_edit": "Edit portal locations", "preset": "Switch preset", "portal_bar": "Portal bar",
         "buff": "Buff Timer", "buff_region": "Edit buff detection region", "buff_toggle": "Show/hide timer", "buff_size": "Adjust buff window",
         "durability": "Durability Monitor", "durability_settings": "Durability settings", "durability_toggle": "Durability monitor",
@@ -285,6 +287,8 @@ class PrototypeApp:
             master=self.root,
             shell_mode=True,
         )
+        wp.configure(self.map_engine.config)
+        self.map_engine.minimap_boundary_restricted = wp.minimap.restricted()
         self.map_controls = MapControls(self)
         self.onboarding_pending = onboarding_required(not new_install, self.map_engine.config)
         self.onboarding_started = False
@@ -331,7 +335,7 @@ class PrototypeApp:
         )
         self.alchemy_ui = AlchemyUI(
             self.root,
-            lambda: self.client_rect,
+            lambda: wp.reference(self.client_rect),
             lambda: self.target_hwnd,
             lambda: self.map_engine.ui_language if self.map_engine else "KR",
         )
@@ -393,7 +397,7 @@ class PrototypeApp:
         self.toolbar_customize_ui = ToolbarCustomizeUI(
             self.root,
             lambda: self.map_engine.ui_language if self.map_engine else "KR",
-            lambda: self.client_rect,
+            lambda: wp.reference(self.client_rect),
             lambda: self.target_hwnd,
             self.map_engine.config,
             lambda: save_config(self.map_engine.config),
@@ -429,7 +433,7 @@ class PrototypeApp:
                 lambda: self.map_engine.ui_language if self.map_engine else "EN",
                 self._map_update_state_changed,
                 self._map_update_installed,
-                lambda: self.client_rect,
+                lambda: wp.reference(self.client_rect),
                 lambda: self.target_hwnd,
                 self._map_update_prompt_decision,
                 self._before_map_update,
@@ -440,7 +444,7 @@ class PrototypeApp:
             lambda: self.map_engine.ui_language if self.map_engine else "EN",
             self._app_update_state_changed,
             self.shutdown,
-            lambda: self.client_rect,
+            lambda: wp.reference(self.client_rect),
             lambda: self.target_hwnd,
             self._app_update_prompt_decision,
         )
@@ -708,7 +712,17 @@ class PrototypeApp:
 
     def toggle_map_boundary_restriction(self):
         if self.map_engine:
-            self.map_engine.toggle_minimap_boundary_restriction()
+            self.apply_window_policy(enabled=not wp.overlay_default())
+
+    def apply_window_policy(self, **changes):
+        engine = self.map_engine
+        changed = wp.change(**changes)
+        engine.minimap_boundary_restricted = wp.minimap.restricted()
+        if changed and not engine.minimap_boundary_restricted and not engine.world_map_mode and engine.map_window.winfo_viewable():
+            engine.config["map_unrestricted_x"] = engine.map_window.winfo_x()
+            engine.config["map_unrestricted_y"] = engine.map_window.winfo_y()
+        save_config(engine.config)
+        self.armor_catalog_ui.sync_bounds(self.client_rect)
 
     def toggle_pk_zone_alert(self):
         if self.map_engine:
@@ -842,7 +856,7 @@ class PrototypeApp:
         if self.map_engine and not self.map_engine.closed:
             self.map_engine.quit()
         if hasattr(self, "armor_catalog_ui"):
-            self.armor_catalog_ui.store.close()
+            self.armor_catalog_ui.shutdown()
         try:
             self.root.destroy()
         except tk.TclError:
@@ -934,10 +948,6 @@ class PrototypeApp:
                 self.map_controls.toggle,
             ),
             QuickAction(
-                lambda: texts["map_boundary_on"] if self.map_engine.minimap_boundary_restricted else texts["map_boundary_off"],
-                self.toggle_map_boundary_restriction,
-            ),
-            QuickAction(
                 lambda: texts["pk_alert_on"] if self.map_engine.config.get("pk_zone_alert_enabled", True) else texts["pk_alert_off"],
                 self.toggle_pk_zone_alert,
             ),
@@ -953,6 +963,11 @@ class PrototypeApp:
         settings_actions = [
             QuickAction(self.current_language_name, self.cycle_language),
             QuickAction(self.auto_region_label, self.toggle_auto_regions),
+            QuickAction(
+                lambda: texts["map_boundary_on"] if wp.overlay_default() else texts["map_boundary_off"],
+                self.toggle_map_boundary_restriction,
+            ),
+            QuickAction(overlay_positions.LABELS[self.map_engine.ui_language if self.map_engine else "KR"][0], lambda: overlay_positions.show(self)),
             QuickAction(texts["button_ui"], lambda: self.dock.toggle_lock() if self.dock else None),
             QuickAction(texts["toolbar_customize"], self.open_toolbar_customize),
             QuickAction(texts["orientation"], lambda: self.dock.toggle_orientation() if self.dock else None),
@@ -1301,6 +1316,8 @@ class PrototypeApp:
         client_height = bottom - top
         offset_x = max(0, min(bar_left - left, client_width - bar_width))
         offset_y = max(0, min(bar_top - top, client_height - bar_height))
+        if not wp.dock.restricted():
+            offset_x, offset_y = wp.dock.relative(self.client_rect, bar_left, bar_top)
         self.dock_offset = offset_x, offset_y
         self.map_engine.config["dock_offset_x"] = offset_x
         self.map_engine.config["dock_offset_y"] = offset_y
@@ -1346,6 +1363,7 @@ class PrototypeApp:
         if self.target_hwnd is None or client_screen_rect(self.target_hwnd) is None:
             self.target_hwnd = find_godius_window()
             self.client_rect = None
+            wp.update(None)
 
         rect = client_screen_rect(self.target_hwnd)
         if self.target_hwnd is None or not rect:
@@ -1371,11 +1389,15 @@ class PrototypeApp:
                 self.durability_monitor.last_ocr_at = 0.0
                 self.clock_overlay.xp_last_capture_at = 0.0
             self.client_rect = rect
+            if wp.update(rect):
+                save_config(self.map_engine.config)
+            self.armor_catalog_ui.sync_bounds(rect)
             self.party_ui.set_owner_overlays_available(
                 self._toolbar_feature_enabled("party") and not self.overlays_temporarily_hidden
             )
             self.root.update_idletasks()
-            left, top, right, bottom = rect
+            layout = wp.dock.reference(rect)
+            left, top, right, bottom = layout
             if not self.dock:
                 self.root.after(100, self._follow_godius)
                 return
@@ -1388,6 +1410,9 @@ class PrototypeApp:
                 self.dock_offset = default_dock_offset(client_width, client_height, bar_width, bar_height)
             desired_bar_x = left + max(0, min(self.dock_offset[0], client_width - bar_width))
             desired_bar_y = top + max(0, min(self.dock_offset[1], client_height - bar_height))
+            if not wp.dock.restricted():
+                desired_bar_x, desired_bar_y = wp.dock.fit(rect, left+self.dock_offset[0],
+                    top+self.dock_offset[1], bar_width, bar_height)
             self.map_engine.minimap_avoid_rect = (
                 desired_bar_x,
                 desired_bar_y,

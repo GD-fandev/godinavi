@@ -1,3 +1,4 @@
+import window_policy as wp
 from godinavi.ui_fonts import current_font_family
 from modal_window import bind_modal_drag
 import tkinter as tk
@@ -2267,7 +2268,7 @@ class PartyUI:
             try:
                 panel.pack_forget()
                 window = self.settings_window
-                rect = self.client_rect()
+                rect = wp.bounds(self.client_rect())
                 target_width = 460
                 current_width = window.winfo_width()
                 x, y = window.winfo_x() + max(0, current_width - target_width), window.winfo_y()
@@ -2276,7 +2277,7 @@ class PartyUI:
                     target_width = min(target_width, max(320, right - left - 24))
                     x = max(left, min(x, right - target_width))
                     y = max(top, min(y, bottom - window.winfo_height()))
-                    window._party_offset = (x - left, y - top)
+                    window._party_offset = wp.relative(self.client_rect(), x, y)
                 window.geometry(f"{target_width}x{window.winfo_height()}+{x}+{y}")
             except tk.TclError:
                 pass
@@ -2523,7 +2524,7 @@ class PartyUI:
     def _ensure_chat_overlay(self):
         if self._window_exists(self.chat_overlay_window):
             return True
-        rect = self.client_rect()
+        rect = wp.chat.reference(self.client_rect())
         if not rect:
             # Do not create the overlay at an arbitrary monitor coordinate
             # before the Godius client rectangle is available.
@@ -2535,8 +2536,9 @@ class PartyUI:
         width = max(240, int(self.config.get("party_chat_overlay_width", 360)))
         height = max(100, int(self.config.get("party_chat_overlay_height", 170)))
         left, top, right, bottom = rect
-        width = min(width, max(240, right - left))
-        height = min(height, max(100, bottom - top))
+        limit = wp.chat.bounds(rect)
+        width = min(width, max(240, limit[2] - limit[0]))
+        height = min(height, max(100, limit[3] - limit[1]))
         saved_offset_x = self.config.get("party_chat_overlay_offset_x")
         saved_offset_y = self.config.get("party_chat_overlay_offset_y")
         legacy_position = self.config.pop("party_chat_overlay_position", None)
@@ -2547,9 +2549,8 @@ class PartyUI:
             else:
                 saved_offset_x = 24
                 saved_offset_y = 24
-        offset_x = max(0, min(int(saved_offset_x), max(0, right - left - width)))
-        offset_y = max(0, min(int(saved_offset_y), max(0, bottom - top - height)))
-        x, y = left + offset_x, top + offset_y
+        x, y = wp.chat.fit(rect, left+int(saved_offset_x), top+int(saved_offset_y), width, height)
+        offset_x, offset_y = x-left, y-top
         window._party_offset = (offset_x, offset_y)
         self.config["party_chat_overlay_offset_x"] = offset_x
         self.config["party_chat_overlay_offset_y"] = offset_y
@@ -2807,9 +2808,9 @@ class PartyUI:
             return
         sx, sy, x, y = self._chat_drag
         target_x, target_y = x + event.x_root - sx, y + event.y_root - sy
-        rect = self.client_rect()
+        rect = wp.chat.reference(self.client_rect())
         if rect:
-            left, top, right, bottom = rect
+            left, top, right, bottom = wp.chat.bounds(rect)
             target_x = max(left, min(target_x, right - self.chat_overlay_window.winfo_width()))
             target_y = max(top, min(target_y, bottom - self.chat_overlay_window.winfo_height()))
             self.chat_overlay_window._party_offset = (target_x - rect[0], target_y - rect[1])
@@ -2826,7 +2827,7 @@ class PartyUI:
         sx, sy, width, height = self._chat_resize
         target_width = max(240, width + event.x_root - sx)
         target_height = max(100, height + event.y_root - sy)
-        rect = self.client_rect()
+        rect = wp.chat.bounds(self.client_rect())
         if rect:
             target_width = min(target_width, rect[2] - self.chat_overlay_window.winfo_x())
             target_height = min(target_height, rect[3] - self.chat_overlay_window.winfo_y())
@@ -2850,7 +2851,7 @@ class PartyUI:
         if not self._window_exists(self.chat_overlay_window):
             return
         window = self.chat_overlay_window
-        rect = self.client_rect()
+        rect = wp.chat.reference(self.client_rect())
         if rect:
             window._party_offset = (window.winfo_x() - rect[0], window.winfo_y() - rect[1])
         offset = getattr(window, "_party_offset", None)
@@ -2899,7 +2900,7 @@ class PartyUI:
                 target_width = 460
             self._sync_chat_overlay()
             window.update_idletasks()
-            rect = self.client_rect()
+            rect = wp.bounds(self.client_rect())
             # Keep the party member panel anchored and grow/collapse the log toward the left.
             target_x = current_x - (target_width - current_width)
             if rect:
@@ -2908,7 +2909,7 @@ class PartyUI:
                 target_x = current_x - (target_width - current_width)
                 current_x = max(left, min(target_x, right - target_width))
                 current_y = max(top, min(current_y, bottom - current_height))
-                window._party_offset = (current_x - left, current_y - top)
+                window._party_offset = wp.relative(self.client_rect(), current_x, current_y)
             else:
                 current_x = max(0, target_x)
             window.geometry(f"{target_width}x{current_height}+{current_x}+{current_y}")
@@ -3178,7 +3179,7 @@ class PartyUI:
             card.bind("<MouseWheel>", self._adjust_buff_bar_opacity)
         window.bind("<MouseWheel>", self._adjust_buff_bar_opacity)
         window.update_idletasks()
-        rect = self.client_rect()
+        rect = wp.party_buff.reference(self.client_rect())
         width, height = window.winfo_reqwidth(), window.winfo_reqheight()
         if rect and isinstance(previous_offset, (list, tuple)) and len(previous_offset) == 2:
             left, top, _right, _bottom = rect
@@ -3195,8 +3196,7 @@ class PartyUI:
             x, y = 100, 100
         if rect:
             left, top, right, bottom = rect
-            x = max(left, min(x, right - width))
-            y = max(top, min(y, bottom - height))
+            x, y = wp.party_buff.fit(rect, x, y, width, height)
             window._party_offset = (x - left, y - top)
         window.geometry(f"{width}x{height}+{x}+{y}")
         if self.owner_overlays_suspended:
@@ -3248,9 +3248,9 @@ class PartyUI:
             return
         start_x, start_y, origin_x, origin_y = self.buff_bar_drag_origin
         x, y = origin_x + event.x_root - start_x, origin_y + event.y_root - start_y
-        rect = self.client_rect()
+        rect = wp.party_buff.reference(self.client_rect())
         if rect:
-            left, top, right, bottom = rect
+            left, top, right, bottom = wp.party_buff.bounds(rect)
             x = max(left, min(x, right - self.buff_bar_window.winfo_width()))
             y = max(top, min(y, bottom - self.buff_bar_window.winfo_height()))
         self.buff_bar_window.geometry(f"+{round(x)}+{round(y)}")
@@ -3328,7 +3328,7 @@ class PartyUI:
     def _save_buff_bar_position(self):
         if not self._window_exists(self.buff_bar_window):
             return
-        rect = self.client_rect()
+        rect = wp.party_buff.reference(self.client_rect())
         if rect:
             self.config["party_buff_bar_offset_x"] = self.buff_bar_window.winfo_x() - rect[0]
             self.config["party_buff_bar_offset_y"] = self.buff_bar_window.winfo_y() - rect[1]
@@ -3411,7 +3411,7 @@ class PartyUI:
         grip = self._ensure_buff_bar_grip()
         header_height = 28
         x, y, width, height = bar.winfo_x(), bar.winfo_y(), bar.winfo_width(), bar.winfo_height()
-        rect = self.client_rect()
+        rect = wp.party_buff.bounds(self.client_rect())
         header_y = y - header_height - 4
         if rect and header_y < rect[1]:
             header_y = y + height + 4
@@ -3440,7 +3440,7 @@ class PartyUI:
         self.buff_bar_lock_window.update_idletasks()
         x = self.buff_bar_window.winfo_x() + self.buff_bar_window.winfo_width() + 6
         y = self.buff_bar_window.winfo_y()
-        rect = self.client_rect()
+        rect = wp.party_buff.bounds(self.client_rect())
         if rect:
             left, top, right, bottom = rect
             lock_width = self.buff_bar_lock_window.winfo_reqwidth()
@@ -3535,7 +3535,13 @@ class PartyUI:
             if not getattr(window, "_party_dragging", False):
                 offset = getattr(window, "_party_offset", None)
                 if offset:
-                    window.geometry(f"+{left + offset[0]}+{top + offset[1]}")
+                    policy = (wp.chat if window is self.chat_overlay_window else
+                              wp.party_buff if window is self.buff_bar_window else wp.modal)
+                    anchor = policy.reference(client_rect)
+                    x, y = policy.fit(client_rect, anchor[0]+offset[0], anchor[1]+offset[1],
+                                      window.winfo_width(), window.winfo_height())
+                    if (x, y) != (window.winfo_x(), window.winfo_y()):
+                        window.geometry(f"+{x}+{y}")
         if self.buff_bar_adjusting:
             self._position_buff_edit_chrome()
 
@@ -3631,7 +3637,7 @@ class PartyUI:
         desired_height = (
             40 + message_label.winfo_reqheight() + buttons.winfo_reqheight() + 36 + 2
         )
-        rect = self.client_rect()
+        rect = wp.bounds(self.client_rect())
         max_height = (rect[3] - rect[1] - 24) if rect else (window.winfo_screenheight() - 48)
         target_height = min(max(height, desired_height), max_height)
         if target_height != window.winfo_height():
@@ -3750,7 +3756,7 @@ class PartyUI:
         message_canvas.itemconfigure(message_item, width=message_width)
         window.update_idletasks()
         desired_height = 40 + message_label.winfo_reqheight() + footer.winfo_reqheight() + 66
-        rect = self.client_rect()
+        rect = wp.bounds(self.client_rect())
         max_height = (rect[3] - rect[1] - 24) if rect else (window.winfo_screenheight() - 48)
         target_height = min(max(height, desired_height), max_height)
         if target_height != window.winfo_height():
@@ -3796,7 +3802,7 @@ class PartyUI:
 
     def _save_dialog_position(self, window):
         key = getattr(window, "_party_position_key", None)
-        rect = self.client_rect()
+        rect = wp.reference(self.client_rect())
         if not key or not rect or not self._window_exists(window):
             return
         try:
@@ -3856,7 +3862,7 @@ class PartyUI:
         close_button.configure(command=close)
         window.protocol("WM_DELETE_WINDOW", close)
         window.bind("<Escape>", lambda _event: close() or "break")
-        rect = self.client_rect()
+        rect = wp.reference(self.client_rect())
         if rect:
             left, top, right, bottom = rect
             width = min(width, max(320, right - left - 24))
@@ -3864,8 +3870,7 @@ class PartyUI:
             saved_x = self.config.get(f"{position_key}_offset_x") if position_key else None
             saved_y = self.config.get(f"{position_key}_offset_y") if position_key else None
             if isinstance(saved_x, (int, float)) and isinstance(saved_y, (int, float)):
-                x = max(left, min(left + round(saved_x), right - width))
-                y = max(top, min(top + round(saved_y), bottom - height))
+                x, y = wp.fit(rect, left+round(saved_x), top+round(saved_y), width, height)
             else:
                 x = left + max(0, (right - left - width) // 2)
                 y = top + max(0, (bottom - top - height) // 2)
@@ -3887,7 +3892,7 @@ class PartyUI:
 
         def stop_drag(_event):
             window._party_dragging = False
-            rect_now = self.client_rect()
+            rect_now = wp.reference(self.client_rect())
             if rect_now:
                 window._party_offset = (window.winfo_x() - rect_now[0], window.winfo_y() - rect_now[1])
             self._save_dialog_position(window)

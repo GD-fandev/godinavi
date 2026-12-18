@@ -1,3 +1,4 @@
+import window_policy as wp
 from functools import lru_cache
 from godinavi.ui_fonts import current_font_family
 from auto_ui.mode import legacy_enabled
@@ -39,6 +40,7 @@ WS_EX_NOACTIVATE = 0x08000000
 WS_EX_TRANSPARENT = 0x00000020
 GW_OWNER = 4
 GA_ROOT = 2
+DEFAULT_THRESHOLD = 50
 OCR_VALUE_HOLD_SECONDS = 5.0
 OCR_VALUE_CONFIRMATIONS = 3
 MAX_DURABILITY_CHANGE_PER_READING = 10
@@ -56,25 +58,12 @@ TEXTS = {'ZH': {'title': '耐久度監控',
      'weapon': '武器',
      'armor': '盔甲',
      'shield': '盾牌',
-     'enabled': '使用',
      'threshold': '低於此值時提醒',
      'preview': '偵測值',
      'unknown': 'XX',
      'save': '儲存並關閉',
      'move': '移動',
      'check_equipment': '請檢查\n裝備！',
-     'help_show': '顯示說明',
-     'help_hide': '隱藏說明',
-     'help_text': '請依上圖，將各色方框對準裝備耐久度數字。\n'
-                  '紅色為武器、黃色為盔甲、藍色為盾牌。\n'
-                  '\n'
-                  '提醒門檻請設為最大耐久度的 10% 以上。\n'
-                  '低於 10% 時，遊戲的耐久度顯示會改變，數字將消失。數字消失後，GodiNavi 就無法辨識，因此請在此之前發出提醒。\n'
-                  '\n'
-                  '範例：最大耐久度為 1,000 時，提醒門檻請設為高於 100。\n'
-                  '\n'
-                  '本功能依畫面上的數字提供輔助提醒，也請直接確認裝備狀態。',
-     'warning1': '請將門檻設為裝備最大耐久度的 10% 以上。',
      'warning2': '請勿完全依賴本工具！',
      'preset_save': '儲存',
      'preset_names': '名稱',
@@ -86,12 +75,9 @@ TEXTS = {'ZH': {'title': '耐久度監控',
      'hint': '拖曳彩色方框與警告圖示可移動位置，拖曳右下角可調整大小。'},
     "KR": {
         "title": "내구도 감시 설정", "weapon": "무기", "armor": "갑옷", "shield": "방패",
-        "enabled": "사용", "threshold": "경고 기준", "preview": "현재 인식",
+        "threshold": "경고 기준", "preview": "현재 인식",
         "unknown": "XX", "save": "확정 및 닫기", "move": "이동",
         "check_equipment": "Check your\nequipment!",
-        "help_show": "설명 보기", "help_hide": "설명 닫기",
-        "help_text": "위 예시처럼 색상별 박스를 장비 내구도 숫자에 맞춰주세요.\n빨간색은 무기, 노란색은 갑옷, 파란색은 방패입니다.\n\n경고 기준은 장비 최대 내구도의 10%보다 높은 숫자로 설정해주세요.\n내구도가 10% 미만이 되면 게임 화면의 내구도 표시 모양이 바뀌면서 숫자가 사라집니다. 숫자가 사라진 뒤에는 가디맵도 현재 내구도를 읽을 수 없으므로, 숫자가 사라지기 전에 경고가 나오도록 설정해야 합니다.\n\n예시: 최대 내구도가 1,000인 장비라면 경고 기준을 100보다 높게 설정해주세요.\n\n이 기능은 화면에 표시된 숫자를 읽어 경고하는 보조 기능입니다. 장비 상태를 직접 확인하는 것도 잊지 마세요.",
-        "warning1": "장비 최대 내구도의 10% 이상의 숫자로 지정해야 올바르게 작동합니다.",
         "warning2": "이 툴에 완전히 의지하지는 마세요!",
         "hint": "색상 박스와 경고 아이콘 영역을 드래그해 이동하고 우측 하단을 드래그해 크기를 조절하세요.",
         "preset_save": "저장", "preset_names": "이름설정", "preset_name_title": "프리셋 이름 설정",
@@ -100,12 +86,9 @@ TEXTS = {'ZH': {'title': '耐久度監控',
     },
     "JP": {
         "title": "耐久度監視設定", "weapon": "武器", "armor": "鎧", "shield": "盾",
-        "enabled": "使用", "threshold": "警告基準", "preview": "認識値",
+        "threshold": "警告基準", "preview": "認識値",
         "unknown": "XX", "save": "確定して閉じる", "move": "移動",
         "check_equipment": "Check your\nequipment!",
-        "help_show": "説明を見る", "help_hide": "説明を閉じる",
-        "help_text": "上の例のように、色付きの枠を装備耐久度の数字に合わせてください。\n赤は武器、黄は鎧、青は盾です。\n\n警告基準は、装備の最大耐久度の10%より高い数値に設定してください。\n耐久度が10%未満になるとゲーム内の表示が変わり、数字が見えなくなります。数字が消えた後はGodiNaviも耐久度を読み取れないため、数字が消える前に警告が出るように設定してください。\n\n例：最大耐久度が1,000なら、警告基準は100より高く設定します。\n\nこの機能は画面上の数字を読み取る補助機能です。装備の状態も直接確認してください。",
-        "warning1": "装備の最大耐久度の10%以上の数値を指定してください。",
         "warning2": "このツールだけに完全に頼らないでください！",
         "preset_save": "保存", "preset_names": "名前設定", "preset_name_title": "プリセット名設定",
         "preset_name_save": "保存", "preset_name_close": "閉じる", "preset_name_limit": "日本語は4文字、英字のみは6文字まで入力できます。",
@@ -114,12 +97,9 @@ TEXTS = {'ZH': {'title': '耐久度監控',
     },
     "EN": {
         "title": "Durability Monitor", "weapon": "Weapon", "armor": "Armor", "shield": "Shield",
-        "enabled": "Use", "threshold": "Warn below", "preview": "Detected",
+        "threshold": "Warn below", "preview": "Detected",
         "unknown": "XX", "save": "Save and close", "move": "Move",
         "check_equipment": "Check your\nequipment!",
-        "help_show": "Show instructions", "help_hide": "Hide instructions",
-        "help_text": "Align each colored box with an equipment durability number as shown above.\nRed is weapon, yellow is armor, and blue is shield.\n\nSet the warning threshold higher than 10% of the equipment's maximum durability.\nBelow 10%, the game's durability display changes and the number disappears. Once the number is gone, GodiNavi cannot read it, so set the warning to appear before that happens.\n\nExample: If the maximum durability is 1,000, set the warning threshold above 100.\n\nThis is an assistive warning based on numbers visible on screen. Please check your equipment directly as well.",
-        "warning1": "Set the threshold to at least 10% of the equipment's maximum durability.",
         "warning2": "Do not rely entirely on this tool!",
         "preset_save": "Save", "preset_names": "Names", "preset_name_title": "Preset names",
         "preset_name_save": "Save", "preset_name_close": "Close", "preset_name_limit": "Up to 6 English characters or 4 other characters.",
@@ -148,9 +128,9 @@ def default_durability_config() -> dict:
         "warning_sound_enabled": False,
         "warning_sound_volume": 60,
         "parts": {
-            "weapon": {"enabled": False, "threshold": 0, "region": None, "reference_size": None, "warning_region": None, "warning_reference_size": None},
-            "armor": {"enabled": False, "threshold": 0, "region": None, "reference_size": None, "warning_region": None, "warning_reference_size": None},
-            "shield": {"enabled": False, "threshold": 0, "region": None, "reference_size": None, "warning_region": None, "warning_reference_size": None},
+            "weapon": {"threshold": DEFAULT_THRESHOLD, "region": None, "reference_size": None, "warning_region": None, "warning_reference_size": None},
+            "armor": {"threshold": DEFAULT_THRESHOLD, "region": None, "reference_size": None, "warning_region": None, "warning_reference_size": None},
+            "shield": {"threshold": DEFAULT_THRESHOLD, "region": None, "reference_size": None, "warning_region": None, "warning_reference_size": None},
         },
         "presets": [empty_durability_preset(index) for index in range(4)],
         "active_preset": 0,
@@ -160,15 +140,14 @@ def default_durability_config() -> dict:
 def empty_durability_preset(index: int) -> dict:
     return {
         "name": f"Pre{index + 1}",
-        "parts": {part: {"enabled": False, "threshold": 0} for part in PARTS},
+        "parts": {part: {"threshold": DEFAULT_THRESHOLD} for part in PARTS},
     }
 
 
 def durability_preset_snapshot(parts: dict) -> dict:
     return {
         part: {
-            "enabled": bool(parts.get(part, {}).get("enabled", False)),
-            "threshold": max(0, int(parts.get(part, {}).get("threshold", 0))),
+            "threshold": max(0, int(parts.get(part, {}).get("threshold", DEFAULT_THRESHOLD))),
         }
         for part in PARTS
     }
@@ -413,7 +392,8 @@ class DurabilityMonitor:
         self.dialog = None
         self.dialog_offset = None
         self.dialog_dragging = False
-        self.enabled_vars = {}
+        self.low_icons = set()
+        self.icon_misses = {}
         self.threshold_vars = {}
         self.preview_labels = {}
         self.preset_buttons = []
@@ -460,7 +440,7 @@ class DurabilityMonitor:
         self.warning_editor = EditableRegion(
             master, GOLD, self._store_warning_region,
             label=lambda: TEXTS[self.language]["move"], action=self.toggle_warning_orientation,
-            bounds_provider=lambda: self._client_rect()[1],
+            bounds_provider=lambda: wp.warning.bounds(self._client_rect()[1]),
         )
         self.warning_editor.content_drawer = self._draw_warning_editor
         self.warning_window = self._create_warning_window()
@@ -493,7 +473,7 @@ class DurabilityMonitor:
         index = max(0, min(3, int(index)))
         self.config["active_preset"] = index
         for part, values in self.config["presets"][index]["parts"].items():
-            self.config["parts"][part]["enabled"] = bool(values["enabled"])
+            self.config["parts"][part].pop("enabled", None)
             self.config["parts"][part]["threshold"] = max(0, int(values["threshold"]))
 
     def _form_snapshot(self):
@@ -503,7 +483,7 @@ class DurabilityMonitor:
                 threshold = max(0, int(self.threshold_vars[part].get()))
             except (KeyError, ValueError):
                 threshold = 0
-            result[part] = {"enabled": bool(self.enabled_vars[part].get()), "threshold": threshold}
+            result[part] = {"threshold": threshold}
         return result
 
     def _refresh_preset_buttons(self):
@@ -520,7 +500,6 @@ class DurabilityMonitor:
         self._apply_preset_to_config(index)
         for part in PARTS:
             values = self.config["parts"][part]
-            self.enabled_vars[part].set(bool(values["enabled"]))
             self.threshold_vars[part].set(str(values["threshold"]))
         self._refresh_preset_buttons()
         self.save()
@@ -619,12 +598,13 @@ class DurabilityMonitor:
         return self._screen_bbox(part_config.get("region"), part_config.get("reference_size"), rect, self._default_regions(rect)[part])
 
     def _warning_bbox(self, rect):
+        rect = wp.warning.reference(rect)
         left, top, right, bottom = rect
         cx, cy = (left + right) // 2, (top + bottom) // 2
         horizontal = self.config.get("warning_orientation", "horizontal") == "horizontal"
         fallback = (cx - (150 if horizontal else 50), cy - (50 if horizontal else 150), cx + (150 if horizontal else 50), cy + (50 if horizontal else 150))
         raw = self._screen_bbox(self.config.get("warning_region"), self.config.get("warning_reference_size"), rect, fallback)
-        clamped = clamp_bbox_to_rect(raw, rect)
+        clamped = clamp_bbox_to_rect(raw, wp.warning.bounds(rect))
         if tuple(raw) != clamped:
             self.config["warning_region"], self.config["warning_reference_size"] = self._relative_region(clamped, rect)
             self.save()
@@ -648,7 +628,8 @@ class DurabilityMonitor:
         _hwnd, rect = self._client_rect()
         if not rect:
             return
-        bbox = clamp_bbox_to_rect(bbox, rect)
+        bbox = clamp_bbox_to_rect(bbox, wp.warning.bounds(rect))
+        rect = wp.warning.reference(rect)
         self.config["warning_region"], self.config["warning_reference_size"] = self._relative_region(bbox, rect)
 
     def toggle_warning_orientation(self):
@@ -710,24 +691,22 @@ class DurabilityMonitor:
             self.dialog_dragging = False
             current = self._client_rect()[1]
             if current:
-                self.dialog_offset = (win.winfo_x() - current[0], win.winfo_y() - current[1])
+                self.dialog_offset = wp.relative(current, win.winfo_x(), win.winfo_y())
         for drag_widget in (header, title_label):
             drag_widget.configure(cursor="fleur")
         bind_modal_drag(win, (header, title_label), on_start=begin_dialog_drag, on_stop=end_dialog_drag)
         grid = tk.Frame(panel, bg=BG)
         grid.pack(fill="x")
-        for column, label in enumerate((texts["enabled"], "", texts["threshold"], texts["preview"])):
+        for column, label in enumerate(("", texts["threshold"], texts["preview"])):
             tk.Label(grid, text=label, bg=BG, fg=MUTED, font=(current_font_family(), 9)).grid(row=0, column=column, padx=6, pady=3)
         for row, part in enumerate(PARTS, 1):
             values = self.config["parts"][part]
-            enabled = tk.BooleanVar(value=bool(values.get("enabled", False)))
-            threshold = tk.StringVar(value=str(max(0, int(values.get("threshold", 20)))))
-            self.enabled_vars[part], self.threshold_vars[part] = enabled, threshold
-            tk.Checkbutton(grid, variable=enabled, bg=BG, activebackground=BG, selectcolor=PANEL, fg=TEXT).grid(row=row, column=0, padx=6)
-            tk.Label(grid, text=texts[part], bg=BG, fg=PART_COLORS[part], font=(current_font_family(), 10, "bold"), width=8, anchor="w").grid(row=row, column=1, padx=6, pady=5)
-            tk.Entry(grid, textvariable=threshold, width=8, justify="center", bg=PANEL, fg=TEXT, insertbackground=TEXT, relief="solid", bd=1).grid(row=row, column=2, padx=6)
-            preview = tk.Label(grid, text=texts["unknown"], bg=PANEL, fg=TEXT, width=10, pady=4)
-            preview.grid(row=row, column=3, padx=6)
+            threshold = tk.StringVar(value=str(max(0, int(values.get("threshold", DEFAULT_THRESHOLD)))))
+            self.threshold_vars[part] = threshold
+            tk.Label(grid, text=texts[part], bg=BG, fg=PART_COLORS[part], font=(current_font_family(), 10, "bold"), width=8, anchor="w").grid(row=row, column=0, padx=6, pady=5)
+            tk.Entry(grid, textvariable=threshold, width=8, justify="center", bg=PANEL, fg=TEXT, insertbackground=TEXT, relief="solid", bd=1).grid(row=row, column=1, padx=6)
+            preview = tk.Label(grid, text="\u2014", bg=PANEL, fg=TEXT, width=10, pady=4)
+            preview.grid(row=row, column=2, padx=6)
             self.preview_labels[part] = preview
         tk.Label(panel, text=texts["hint"], bg=BG, fg=MUTED, wraplength=520, justify="left", anchor="w").pack(fill="x", pady=(10, 4))
         preset_row = tk.Frame(panel, bg=BG)
@@ -756,90 +735,6 @@ class DurabilityMonitor:
             relief="flat", bd=0, padx=12, pady=6, cursor="hand2",
         ).pack(side="left")
         self._refresh_preset_buttons()
-        help_ping_outer = tk.Frame(panel, bg=BG, padx=2, pady=2)
-        help_ping_middle = tk.Frame(help_ping_outer, bg=BG, padx=2, pady=2)
-        help_ping_inner = tk.Frame(help_ping_middle, bg=BG, padx=2, pady=2)
-        help_ping_inner.pack(fill="x")
-        help_ping_middle.pack(fill="x")
-        help_button = tk.Button(
-            help_ping_inner, text=texts["help_show"], bg=PANEL, fg=TEXT,
-            activebackground=PANEL_HOVER, activeforeground="#ffffff",
-            relief="flat", bd=0, pady=6, cursor="hand2",
-        )
-        help_button.pack(fill="x")
-        help_ping_outer.pack(fill="x", pady=(4, 2))
-        help_slot = tk.Frame(panel, bg=BG)
-        help_content = tk.Frame(help_slot, bg=PANEL, padx=12, pady=10)
-        example_path = resource_path("assets/durability/setup_example.png")
-        if example_path.exists():
-            try:
-                with Image.open(example_path) as example_source:
-                    example = example_source.convert("RGB")
-                    example.thumbnail((500, 180), Image.Resampling.LANCZOS)
-                help_image = ImageTk.PhotoImage(example)
-                help_content._example_image = help_image
-                tk.Label(help_content, image=help_image, bg=PANEL, bd=0).pack(pady=(0, 10))
-            except OSError:
-                pass
-        tk.Label(
-            help_content, text=texts["help_text"], bg=PANEL, fg=TEXT,
-            wraplength=500, justify="left", anchor="w", font=(current_font_family(), 9),
-        ).pack(fill="x")
-        help_open = {"value": False}
-        collapsed_size = {"width": None, "height": None}
-
-        def resize_dialog_to_content():
-            win.update_idletasks()
-            desired_width = max(560, win.winfo_reqwidth())
-            desired_height = win.winfo_reqheight()
-            client_left, client_top, client_right, client_bottom = rect
-            desired_height = min(desired_height, max(320, client_bottom - client_top - 16))
-            current_x, current_y = win.winfo_x(), win.winfo_y()
-            current_x = max(client_left, min(current_x, client_right - desired_width))
-            current_y = max(client_top, min(current_y, client_bottom - desired_height))
-            win.geometry(f"{desired_width}x{desired_height}+{current_x}+{current_y}")
-
-        def toggle_help():
-            help_open["value"] = not help_open["value"]
-            if help_open["value"]:
-                help_slot.pack(fill="x", after=help_ping_outer)
-                help_content.pack(fill="x", pady=(4, 6))
-                help_button.configure(text=texts["help_hide"])
-            else:
-                help_content.pack_forget()
-                help_slot.pack_forget()
-                help_button.configure(text=texts["help_show"])
-            if help_open["value"]:
-                resize_dialog_to_content()
-            else:
-                win.update_idletasks()
-                width = collapsed_size["width"] or max(560, win.winfo_reqwidth())
-                height = collapsed_size["height"] or win.winfo_reqheight()
-                win.geometry(f"{width}x{height}+{win.winfo_x()}+{win.winfo_y()}")
-
-        help_button.configure(command=toggle_help)
-
-        ping_started = time.monotonic()
-        ping_rings = (help_ping_inner, help_ping_middle, help_ping_outer)
-
-        def animate_help_ping():
-            if not self.dialog or not self.dialog.winfo_exists():
-                return
-            elapsed = time.monotonic() - ping_started
-            if elapsed >= 3.0:
-                for ring in ping_rings:
-                    ring.configure(bg=BG)
-                return
-            phase = int(elapsed / 0.16)
-            for index, ring in enumerate(ping_rings):
-                distance = (phase - index) % 6
-                ring.configure(
-                    bg="#ff3030" if distance == 0 else "#b51f1f" if distance in (1, 2) else BG
-                )
-            win.after(80, animate_help_ping)
-
-        win.after(120, animate_help_ping)
-        tk.Label(panel, text=texts["warning1"], bg=BG, fg="#ffcf66", wraplength=520, justify="left", anchor="w").pack(fill="x", pady=2)
         tk.Label(panel, text=texts["warning2"], bg=BG, fg="#ff7777", font=(current_font_family(), 10, "bold"), anchor="w").pack(fill="x", pady=(2, 10))
         tk.Button(panel, text=texts["save"], command=self.close_settings, bg=PANEL_HOVER, fg=TEXT, activebackground=GOLD, relief="flat", bd=0, pady=7).pack(fill="x")
         win.update_idletasks()
@@ -847,21 +742,49 @@ class DurabilityMonitor:
         left, top, right, bottom = rect
         x, y = left + (right-left-width)//2, top + (bottom-top-height)//2
         win.geometry(f"{width}x{height}+{x}+{y}")
-        self.dialog_offset = (x - left, y - top)
-        collapsed_size["width"], collapsed_size["height"] = width, height
+        self.dialog_offset = wp.relative(rect, x, y)
         attach_above(win, hwnd, x, y)
-        defaults = self._default_regions(rect)
-        for part, region_window in self.region_windows.items():
-            region_window.show(self._part_bbox(part, rect), hwnd, read_only=not legacy_enabled(self.config))
+        self._guide_cache = {}
+        self._sync_part_guides(hwnd, rect)
         self.warning_editor.show(self._warning_bbox(rect), hwnd)
+
+    def _sync_part_guides(self, hwnd, rect):
+        if legacy_enabled(self.config):
+            self._guide_cache = {}
+            for part, guide in self.region_windows.items():
+                if not guide.drag:
+                    guide.show(self._part_bbox(part, rect), hwnd)
+            return
+
+        from auto_ui.service import durability_box
+        # request_frame is nonblocking. A pending frame is not a missing icon.
+        layout = auto_regions.request_snapshot(hwnd, rect)
+        context = (hwnd, tuple(rect))
+        if getattr(self, "_guide_context", None) != context:
+            self._guide_context = context
+            self._guide_cache = {}
+        frame = self.capture_provider(rect) if layout and layout.boxes else None
+        now = time.monotonic()
+        for part, guide in self.region_windows.items():
+            bbox = durability_box(frame, layout, part) if frame is not None else None
+            last, seen = self._guide_cache.get(part, (None, 0))
+            if bbox is not None:
+                self._guide_cache[part] = (bbox, now)
+                if bbox != last or not guide.window.winfo_viewable():
+                    guide.show(bbox, hwnd, read_only=True)
+            elif last is None or now - seen >= 0.6:
+                self._guide_cache.pop(part, None)
+                if guide.window.winfo_viewable():
+                    guide.hide()
 
     def _sync_edit_windows(self, hwnd, rect):
         if self.dialog and self.dialog.winfo_exists() and not self.dialog_dragging:
             offset_x, offset_y = self.dialog_offset or (16, 16)
-            attach_above(self.dialog, hwnd, rect[0] + offset_x, rect[1] + offset_y)
-        for part, region_window in self.region_windows.items():
-            if not region_window.drag:
-                region_window.show(self._part_bbox(part, rect), hwnd, read_only=not legacy_enabled(self.config))
+            anchor = wp.reference(rect)
+            x, y = wp.fit(rect, anchor[0]+offset_x, anchor[1]+offset_y,
+                          self.dialog.winfo_width(), self.dialog.winfo_height())
+            attach_above(self.dialog, hwnd, x, y)
+        self._sync_part_guides(hwnd, rect)
         if not self.warning_editor.drag:
             self.warning_editor.show(self._warning_bbox(rect), hwnd)
 
@@ -944,6 +867,8 @@ class DurabilityMonitor:
         x, y = left + (right - left - width) // 2, top + (bottom - top - height) // 2
         win.geometry(f"{width}x{height}+{x}+{y}")
         attach_above(win, hwnd, x, y)
+        from modal_window import track
+        track(win)
         win.grab_set()
 
     def close_settings(self, save=True):
@@ -963,7 +888,6 @@ class DurabilityMonitor:
         self.dialog = None
         self.dialog_offset = None
         self.dialog_dragging = False
-        self.enabled_vars.clear()
         self.threshold_vars.clear()
         self.preview_labels.clear()
         self.preset_buttons.clear()
@@ -1034,9 +958,8 @@ class DurabilityMonitor:
     def _numeric_threshold_parts(self):
         return {
             part for part in PARTS
-            if self.config["parts"][part].get("enabled", False)
-            and self.last_values[part] is not None
-            and self.last_values[part] <= int(self.config["parts"][part].get("threshold", 0))
+            if self.last_values[part] is not None
+            and self.last_values[part] <= int(self.config["parts"][part].get("threshold", DEFAULT_THRESHOLD))
         }
 
     def save(self):
@@ -1160,14 +1083,17 @@ class DurabilityMonitor:
         client_capture = client_capture.convert("RGB")
         if layout and layout.supported and auto_regions.request_snapshot(hwnd, rect) != layout:
             return
+        icons = {} if layout and layout.supported else None
         for part in PARTS:
-            enabled = self.config["parts"][part].get("enabled", False) or self.editing
-            if not enabled:
-                continue
-            if layout and layout.supported:
+            if icons is not None:
                 from auto_ui.service import durability_box
                 bbox = durability_box(client_capture, layout, part)
                 if bbox is None:
+                    continue
+                low = bbox == layout.bbox(f"durability_low:{part}")
+                icons[part] = low
+                if low:
+                    # LOW is a text label. Never pass it through digit recognition.
                     continue
             else:
                 bbox = self._part_bbox(part, rect)
@@ -1194,8 +1120,9 @@ class DurabilityMonitor:
         if images:
             self.ocr_future = self.executor.submit(self._recognize_images, images)
             self.ocr_future.capture_context = (hwnd, tuple(rect), layout)
+            self.ocr_future.durability_icons = icons
         elif layout and layout.supported:
-            self._accept_results({}, time.monotonic())
+            self._accept_results({}, time.monotonic(), icons)
 
     @staticmethod
     def _without_editor_chrome(image):
@@ -1219,10 +1146,34 @@ class DurabilityMonitor:
         )
         return cleaned
 
-    def _accept_results(self, results, now):
-        texts = TEXTS[self.language]
+    def _clear_reading(self, part):
+        self.last_values[part] = self.last_valid_at[part] = None
+        self.preview_values[part] = self.preview_valid_at[part] = None
+        self.candidate_values[part] = None
+        self.candidate_hits[part] = 0
+
+    def _accept_results(self, results, now, icons=None):
+        # None denotes manual regions. An empty mapping is a valid frame
+        # with no equipment icons. Pending or discarded frames never enter here.
+        if not hasattr(self, "low_icons"):
+            self.low_icons, self.icon_misses = set(), {}
         for part in PARTS:
-            value = results.get(part)
+            if icons is not None and part not in icons:
+                self.icon_misses[part] = self.icon_misses.get(part, 0) + 1
+                if self.icon_misses[part] < 2:
+                    continue
+                self._clear_reading(part)
+                self.low_icons.discard(part)
+            else:
+                self.icon_misses[part] = 0
+                if icons and icons.get(part):
+                    self._clear_reading(part)
+                    self.low_icons.add(part)
+                    self.last_valid_at[part] = now
+                elif (icons is None or self.last_valid_at[part] is None
+                      or now - self.last_valid_at[part] >= OCR_VALUE_HOLD_SECONDS):
+                    self.low_icons.discard(part)
+            value = results.get(part) if icons is None or icons.get(part) is False else None
             if value is not None:
                 self.preview_values[part] = value
                 self.preview_valid_at[part] = now
@@ -1262,6 +1213,8 @@ class DurabilityMonitor:
                 self.candidate_hits[part] = 0
                 if self.last_valid_at[part] is None or now - self.last_valid_at[part] >= OCR_VALUE_HOLD_SECONDS:
                     self.last_values[part] = None
+            if self.last_values[part] is not None:
+                self.low_icons.discard(part)
             if part in self.preview_labels:
                 preview_value = self.preview_values[part]
                 if (
@@ -1270,23 +1223,17 @@ class DurabilityMonitor:
                     and now - self.preview_valid_at[part] >= OCR_VALUE_HOLD_SECONDS
                 ):
                     preview_value = None
-                self.preview_labels[part].configure(
-                    text=str(preview_value) if preview_value is not None else texts["unknown"]
-                )
+                display = str(preview_value) if preview_value is not None else "\u2014"
+                self.preview_labels[part].configure(text="LOW" if part in self.low_icons else display)
+
+    def _monitored(self, part):
+        return self.last_values[part] is not None or part in getattr(self, "low_icons", ())
 
     def _low_parts(self):
         threshold_parts = self._numeric_threshold_parts()
-        return [
-            part for part in PARTS
-            if (
-            self.config["parts"][part].get("enabled", False)
-            and (
-                self.last_values[part] is None
-                or self.last_values[part] <= 10
-                or part in threshold_parts
-            )
-            )
-        ]
+        return [part for part in PARTS if self._monitored(part) and (
+            self.last_values[part] is None or self.last_values[part] <= 10 or part in threshold_parts
+        )]
 
     def _low_durability(self):
         return bool(self._low_parts())
@@ -1294,7 +1241,7 @@ class DurabilityMonitor:
     def _status_panel(self, canvas, icon_box, low_parts, preview=False):
         icon_x, icon_y, icon_right, icon_bottom = icon_box
         display_parts = list(PARTS) if preview else [
-            part for part in PARTS if self.config["parts"][part].get("enabled", False)
+            part for part in PARTS if self._monitored(part)
         ]
         if not display_parts:
             return
@@ -1436,7 +1383,7 @@ class DurabilityMonitor:
                     current_layout = auto_regions.request_snapshot(hwnd, rect) if not legacy_enabled(self.config) else None
                     if (not getattr(self.ocr_future, "discard_on_focus_change", False)
                             and (context is None or context == (hwnd, tuple(rect), current_layout))):
-                        self._accept_results(self.ocr_future.result(), now)
+                        self._accept_results(self.ocr_future.result(), now, getattr(self.ocr_future, "durability_icons", None))
                 except Exception:
                     pass
                 self.ocr_future = None

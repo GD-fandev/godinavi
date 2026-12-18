@@ -16,7 +16,11 @@ PARTY_ENDPOINT = os.path.join(PROJECT_ROOT, "private", "party-endpoint.json")
 if not os.path.isfile(PARTY_ENDPOINT):
     raise FileNotFoundError("Missing private/party-endpoint.json.")
 
+WEBVIEW_SDK = os.path.join(PROJECT_ROOT, "private", "vendor", "webview2-sdk", "sdk")
 datas = [
+    (os.path.join(WEBVIEW_SDK, "build", "native", "x64", "WebView2Loader.dll"), "webview2"),
+    (os.path.join(WEBVIEW_SDK, "LICENSE.txt"), "webview2"),
+    (os.path.join(WEBVIEW_SDK, "NOTICE.txt"), "webview2"),
     (os.path.join(ASSET_DIR, "Godius_104.png"), "assets/icons"),
     (PARTY_ENDPOINT, "config"),
 ]

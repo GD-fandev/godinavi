@@ -1,12 +1,14 @@
 """Editable map layers and display-only town facility controls."""
+import window_policy as wp
 import copy
 import tkinter as tk
 from tkinter import font as tkfont
 from PIL import Image
-from .map_annotations import annotate_portals, annotate_points
+from .map_annotations import annotate_portals, annotate_points, marker_hits
 from .map_preferences import MapPreferences, DEFAULTS
 from .map_text import tr
 from .round_slider import RoundSlider
+from .facility_guide import FacilityGuide
 
 CATEGORIES = ('갑옷', '무기', '방패', '신발', '약국', '여관', '옷', '은행', '잡화', '창고', '길드')
 
@@ -24,6 +26,7 @@ class MapControls:
         self.facility_buttons = {}
         self.guild_close_timer = None
         self.closed = False
+        self.guide = FacilityGuide(app.root)
         self.engine.map_controls = self
         self.timer = app.root.after(100, self.tick)
 
@@ -55,16 +58,23 @@ class MapControls:
                 if (kind == 'guild' and p['id'] == value and p['category'] == '길드')
                 or (kind == 'category' and p['category'] == value and value != '길드')]
 
-    def compose(self, base, record, locale):
+    def compose(self, base, record, locale, marker=None):
         self.sync_map(record)
         key = (id(base), id(record), locale, self.selected)
-        if key != self.cache_key:
+        # Only rebuild the static layers when the set of covered labels changes.
+        def covered():
+            return tuple(i for i, rect in enumerate(self.portal_labels) if marker_hits(rect, marker))
+
+        if key != self.cache_key or covered() != self.faded_labels:
+            self.portal_labels = []
             image = base.copy() if self.values['terrain'] else Image.new('RGBA', base.size, self.values['background'])
             if record:
-                annotate_portals(image, record, locale, self.values['portals'])
+                annotate_portals(image, record, locale, self.values['portals'],
+                                 marker=marker, labels=self.portal_labels, terrain=base)
                 if self.values['navigation']:
                     points = [dict(p, name=self.tr(p['name'])) for p in self.selected_points(record)]
                     annotate_points(image, record, points, self.values['facilities'], locale)
+            self.faded_labels = covered()
             self.cached, self.cache_key = image, key
         return self.cached.copy()
 
@@ -72,6 +82,15 @@ class MapControls:
         self.cache_key = None
         self.update_selection()
         self.engine.render_map()
+        engine = self.engine
+        if (engine.active_map or {}).get('kind') == 'facility-art' and not engine.world_map_mode:
+            if not self.values['facility_art']['visible']:
+                engine.hide_map()
+            elif (getattr(engine, 'target_hwnd', None)
+                  and not getattr(self.app, 'client_overlays_unavailable', False)):
+                from .window_attachment import is_minimized
+                if not is_minimized(engine.target_hwnd):
+                    engine.show_map()
 
     def set_pk_enabled(self, enabled):
         values = copy.deepcopy(self.values)
@@ -214,7 +233,7 @@ class MapControls:
         menu.update_idletasks()
         button = self.facility_buttons['길드']
         x, y = button.winfo_rootx(), self.panel.winfo_y() + self.panel.winfo_height()
-        bounds = getattr(self.app, 'client_rect', None)
+        bounds = (wp.world if getattr(self.engine, 'world_map_mode', False) else wp.minimap).bounds(getattr(self.app, 'client_rect', None))
         if bounds:
             left, top, right, bottom = bounds
             x = max(left, min(x, right - menu.winfo_reqwidth()))
@@ -250,13 +269,14 @@ class MapControls:
                        and not getattr(self.app, 'overlays_temporarily_hidden', False)
                        and not getattr(self.app, 'client_overlays_unavailable', False)
                        and engine.map_window.winfo_viewable() and not is_minimized(hwnd))
+            self.guide.update(self, visible, hwnd)
             if visible:
                 key = (map_id, engine.ui_language, id(engine.active_map))
                 if key != self.panel_key:
                     self.close_guild_menu()
                     self.build_panel()
                     self.panel_key = key
-                bounds = getattr(self.app, 'client_rect', None)
+                bounds = (wp.world if getattr(self.engine, 'world_map_mode', False) else wp.minimap).bounds(getattr(self.app, 'client_rect', None))
                 requested_side = self.values['facilities']['button_size']
                 side = max(12, min(requested_side, (bounds[2] - bounds[0] - 4) // len(CATEGORIES) - 1)) if bounds else requested_side
                 width, height = len(CATEGORIES) * (side + 1) + 1, side + 2
@@ -299,6 +319,7 @@ class MapControls:
     def close(self):
         self.closed = True
         self.app.root.after_cancel(self.timer)
+        self.guide.close()
         self.close_guild_menu()
         for window in (self.panel, self.dialog):
             if window is not None and window.winfo_exists():
@@ -363,7 +384,7 @@ class MapControls:
             palette_target[0]=var
             palette_title.configure(text=field_label(section,key))
             palette.place(relx=.5,rely=.5,anchor='center');palette.lift()
-        for section, name in [(None,'기본'),('portals','이동 지점'),('player','내 위치'),('facilities','마을 시설')]:
+        for section, name in [(None,'기본'),('portals','이동 지점'),('player','내 위치'),('facilities','마을 시설'),('facility_art','시설 일러스트')]:
             frame = pages[section] = tk.Frame(body, bg=bg)
             tab = buttons[section] = button(tabs,name,lambda key=section:show(key))
             tab.pack(side='left',expand=True,fill='x',padx=2)

@@ -1,3 +1,4 @@
+import window_policy as wp
 from modal_window import bind_modal_drag
 from godinavi.ui_fonts import current_font_family
 from auto_ui.mode import legacy_enabled
@@ -610,6 +611,9 @@ def find_best_map_match(name_results, maps, active_map=None):
                     continue
                 if recognized_key == alias_key:
                     score = 1.0
+                elif map_record.get("kind") == "facility-art":
+                    # Short facility names must not steal similarly named outdoor maps.
+                    continue
                 else:
                     score = difflib.SequenceMatcher(None, recognized_key, alias_key).ratio()
                 if score > best_for_map[0]:
@@ -1444,10 +1448,11 @@ class MapEngine:
         if hasattr(self, "favorite_dialog") and self.favorite_dialog.winfo_exists():
             target = self.find_target()
             if target:
-                client = self.get_stable_client_rect()
+                client = wp.reference(self.get_stable_client_rect())
                 offset = getattr(self, "favorite_dialog_offset", None)
                 if client and offset:
-                    self.favorite_dialog.geometry(f"+{client[0] + offset[0]}+{client[1] + offset[1]}")
+                    x, y = wp.fit(client, client[0]+offset[0], client[1]+offset[1], self.favorite_dialog.winfo_width(), self.favorite_dialog.winfo_height())
+                    self.favorite_dialog.geometry(f"+{x}+{y}")
                 show_interactive_above_owner(self.favorite_dialog, target)
             return
         texts = FAVORITE_TEXTS[self.ui_language]
@@ -1821,7 +1826,7 @@ class MapEngine:
         window.protocol("WM_DELETE_WINDOW", close)
 
         target = self.find_target()
-        client = self.get_stable_client_rect()
+        client = wp.reference(self.get_stable_client_rect())
         if not target or not client:
             close()
             return
@@ -1846,7 +1851,7 @@ class MapEngine:
             dialog_drag["start"] = None
             dialog_drag["origin"] = None
             self.favorite_dialog_dragging = False
-            current_client = self.get_stable_client_rect()
+            current_client = wp.reference(self.get_stable_client_rect())
             if current_client:
                 self.favorite_dialog_offset = (
                     window.winfo_x() - current_client[0], window.winfo_y() - current_client[1]
@@ -2151,7 +2156,7 @@ class MapEngine:
         if not hasattr(self, "favorite_window") or not self.favorite_window.winfo_viewable():
             return
         left, top, right, bottom = self.favorite_bar_screen_rect()
-        client = self.get_stable_client_rect()
+        client = wp.favorites.bounds(self.get_stable_client_rect())
         if not self.favorite_overlay_editing:
             return
         header = self.ensure_favorite_header_window()
@@ -2220,7 +2225,7 @@ class MapEngine:
         dy = event.y_root - self.favorite_drag_start[1]
         x = self.favorite_drag_origin[0] + dx
         y = self.favorite_drag_origin[1] + dy
-        client = self.get_stable_client_rect()
+        client = wp.favorites.bounds(self.get_stable_client_rect())
         if client:
             left, top, right, bottom = client
             bar_left, bar_top, bar_right, bar_bottom = self.favorite_bar_screen_rect()
@@ -2242,7 +2247,7 @@ class MapEngine:
         self.favorite_drag_origin = None
 
     def save_favorite_overlay_position(self):
-        client = self.get_stable_client_rect()
+        client = wp.favorites.reference(self.get_stable_client_rect())
         if client:
             bar_left, bar_top, _bar_right, _bar_bottom = self.favorite_bar_screen_rect()
             self.config["favorite_overlay_offset_x"] = bar_left - client[0]
@@ -2262,7 +2267,7 @@ class MapEngine:
         return left, top, right, bottom
 
     def position_favorite_overlay(self):
-        client = self.get_stable_client_rect()
+        client = wp.favorites.reference(self.get_stable_client_rect())
         if not client:
             return
         self.favorite_window.update_idletasks()
@@ -2281,8 +2286,7 @@ class MapEngine:
             offset_y = max(0, ((bottom - top) - bar_height) // 2)
             self.config["favorite_overlay_offset_x"] = offset_x
             self.config["favorite_overlay_offset_y"] = offset_y
-        desired_bar_x = max(left, min(left + int(offset_x), right - bar_width))
-        desired_bar_y = max(top, min(top + int(offset_y), bottom - bar_height))
+        desired_bar_x, desired_bar_y = wp.favorites.fit(client, left+int(offset_x), top+int(offset_y), bar_width, bar_height)
         x = desired_bar_x - relative_x
         y = desired_bar_y - relative_y
         self.favorite_window.geometry(f"{width}x{height}+{x}+{y}")
@@ -2471,7 +2475,7 @@ class MapEngine:
             return
         if self.map_dragging:
             return
-        client = self.get_stable_client_rect()
+        client = wp.world.reference(self.get_stable_client_rect())
         if not client:
             return
         left, top, right, bottom = client
@@ -2498,6 +2502,8 @@ class MapEngine:
         maximum_y = max(top, bottom - self.map_height)
         x = max(minimum_x, min(left + int(offset_x), maximum_x))
         y = max(minimum_y, min(top + int(offset_y), maximum_y))
+        if not wp.world.restricted():
+            x, y = wp.world.fit(client, left+int(offset_x), top+int(offset_y), self.map_width, self.map_height)
         self.map_window.geometry(f"{self.map_width}x{self.map_height}+{x}+{y}")
         position = self.active_map.get("worldMapPosition") if self.active_map else None
         position_key = None
@@ -2748,7 +2754,19 @@ class MapEngine:
         resize_ratio = max_size / max(original_width, original_height)
         resized_width = max(1, round(original_width * resize_ratio))
         resized_height = max(1, round(original_height * resize_ratio))
-        image = self.map_original_image.resize((resized_width, resized_height), Image.Resampling.LANCZOS)
+        facility_art = (self.active_map or {}).get("kind") == "facility-art"
+        if facility_art:
+            width, height, previous_scale = getattr(
+                self, "last_terrain_viewport", (420, 210, 1.0))
+            viewport = (max(1, round(width * size_scale / previous_scale)),
+                        max(1, round(height * size_scale / previous_scale)))
+            fitted = ImageOps.contain(self.map_original_image, viewport, Image.Resampling.LANCZOS)
+            image = Image.new("RGBA", viewport, (0, 0, 0, 255))
+            image.alpha_composite(fitted, ((viewport[0] - fitted.width) // 2,
+                                          (viewport[1] - fitted.height) // 2))
+        else:
+            image = self.map_original_image.resize((resized_width, resized_height), Image.Resampling.LANCZOS)
+            self.last_terrain_viewport = (image.width, image.height, size_scale)
         self.map_scale = image.width / original_width
         black = Image.new("RGBA", image.size, (0, 0, 0, 255))
         black.alpha_composite(image)
@@ -2809,30 +2827,35 @@ class MapEngine:
             return
         render_started = time.perf_counter()
         render_cpu_started = time.process_time()
-        image = self.map_base_image.copy()
         controls = getattr(self, "map_controls", None)
-        if controls is not None:
-            image = controls.compose(self.map_base_image, self.active_map, OCR_LANGUAGE_BY_UI[self.ui_language])
+        facility_art = (self.active_map or {}).get("kind") == "facility-art"
         transform = self.active_map.get("transform") if self.active_map else None
         has_location_data = (
             isinstance(transform, dict)
             and isinstance(transform.get("imageX"), dict)
             and isinstance(transform.get("imageY"), dict)
         )
-        if self.marker_visible and self.current_game_coordinate and self.active_map and has_location_data:
+        position = None
+        if self.current_game_coordinate and self.active_map and has_location_data:
             game_x, game_y = self.current_game_coordinate
-            position = project_coordinate(self.active_map, game_x, game_y, image.size)
-            if position is not None:
-                px, py = map(round, position)
-                if -10 <= px <= image.width + 10 and -10 <= py <= image.height + 10:
-                    if controls is not None:
-                        annotate_points(image, self.active_map,
-                                        [{'x': game_x, 'y': game_y, 'name': controls.tr('내 위치')}],
-                                        controls.values['player'], OCR_LANGUAGE_BY_UI[self.ui_language], annotations=False)
-                    else:
-                        draw = ImageDraw.Draw(image)
-                        radius = 7
-                        draw.ellipse((px - radius, py - radius, px + radius, py + radius), fill="#ffe500", outline="#000000", width=2)
+            position = project_coordinate(self.active_map, game_x, game_y, self.map_base_image.size)
+        if controls is not None and not facility_art:
+            player = controls.values['player']
+            marker = (*position, player['radius'] + 2) if position and player['visible'] else None
+            image = controls.compose(self.map_base_image, self.active_map, OCR_LANGUAGE_BY_UI[self.ui_language], marker)
+        else:
+            image = self.map_base_image.copy()
+        if self.marker_visible and position is not None:
+            px, py = map(round, position)
+            if -10 <= px <= image.width + 10 and -10 <= py <= image.height + 10:
+                if controls is not None:
+                    annotate_points(image, self.active_map,
+                                    [{'x': game_x, 'y': game_y, 'name': controls.tr('내 위치')}],
+                                    controls.values['player'], OCR_LANGUAGE_BY_UI[self.ui_language], annotations=False)
+                else:
+                    draw = ImageDraw.Draw(image)
+                    radius = 7
+                    draw.ellipse((px - radius, py - radius, px + radius, py + radius), fill="#ffe500", outline="#000000", width=2)
         if self.active_map and has_location_data:
             active_id = str(self.active_map.get("id", ""))
             draw = ImageDraw.Draw(image)
@@ -2859,7 +2882,7 @@ class MapEngine:
         self.map_canvas.delete("all")
         self.map_canvas.create_image(0, 0, image=self.map_photo, anchor="nw")
         self.draw_pk_area_label()
-        if self.active_map and not has_location_data:
+        if self.active_map and not has_location_data and not facility_art:
             label = self.map_canvas.create_text(
                 image.width - 7,
                 image.height - 6,
@@ -3273,7 +3296,7 @@ class MapEngine:
         x = self.map_drag_origin[0] + dx
         y = self.map_drag_origin[1] + dy
         client = self.get_stable_client_rect()
-        if client and (self.world_map_mode or getattr(self, "minimap_boundary_restricted", True)):
+        if client and (wp.world.restricted() if self.world_map_mode else getattr(self, "minimap_boundary_restricted", True)):
             left, top, right, bottom = client
             minimum_x = min(left, right - self.map_width)
             maximum_x = max(left, right - self.map_width)
@@ -3281,6 +3304,9 @@ class MapEngine:
             maximum_y = max(top, bottom - self.map_height)
             x = max(minimum_x, min(x, maximum_x))
             y = max(minimum_y, min(y, maximum_y))
+        elif client and wp.client:
+            policy = wp.world if self.world_map_mode else wp.minimap
+            x, y = policy.fit(client, x, y, self.map_width, self.map_height)
         # During a move, change only the position. Reapplying the requested
         # size on every mouse event can make Tk temporarily clip a large world
         # map to its 40% minimum render until the button is released.
@@ -3308,6 +3334,8 @@ class MapEngine:
 
     def save_map_position(self):
         client = self.get_stable_client_rect()
+        if self.world_map_mode:
+            client = wp.world.reference(client)
         if client:
             prefix = "world_map" if self.world_map_mode else "map"
             if not self.world_map_mode and not self.minimap_boundary_restricted:
@@ -3998,6 +4026,8 @@ class MapEngine:
                     (values[0] for values in (preferred_names, names.get("ko", []), names.get("ja", []), names.get("en", [])) if values),
                     matched_map.get("id", "맵"),
                 )
+                if matched_map.get("kind") == "facility-art":
+                    display_name = name_results.get(matched_language) or display_name
                 self.set_status(
                     "confirmed",
                     "#6df0ae",
@@ -4072,6 +4102,8 @@ class MapEngine:
         if not boundary_restricted and (absolute_x is None or absolute_y is None):
             self.config["map_unrestricted_x"] = x
             self.config["map_unrestricted_y"] = y
+        if not boundary_restricted and wp.client:
+            x, y = wp.minimap.fit(client, x, y, self.map_width, self.map_height)
         if boundary_restricted:
             x = max(left, min(x, right - self.map_width))
             y = max(top, min(y, bottom - self.map_height))
@@ -4091,7 +4123,9 @@ class MapEngine:
         if self.world_map_mode:
             self.show_world_map()
             return
-        if not self.minimap_enabled:
+        if (not self.minimap_enabled
+                or ((self.active_map or {}).get("kind") == "facility-art"
+                    and not self.config.get("map_display", {}).get("facility_art", {}).get("visible", True))):
             self.hide_map()
             return
         self.position_map()
@@ -4138,23 +4172,6 @@ class MapEngine:
             self.set_status("finding_map")
             self.request_immediate_ocr()
         return True
-
-    def toggle_minimap_boundary_restriction(self):
-        enabling = not self.minimap_boundary_restricted
-        client = self.get_stable_client_rect()
-        if enabling:
-            if client:
-                self.config["map_offset_x"] = self.map_window.winfo_x() - client[0]
-                self.config["map_offset_y"] = self.map_window.winfo_y() - client[1]
-        else:
-            self.config["map_unrestricted_x"] = self.map_window.winfo_x()
-            self.config["map_unrestricted_y"] = self.map_window.winfo_y()
-        self.minimap_boundary_restricted = enabling
-        self.config["minimap_boundary_restricted"] = self.minimap_boundary_restricted
-        save_config(self.config)
-        if self.minimap_boundary_restricted and not self.world_map_mode:
-            self.position_map()
-        return self.minimap_boundary_restricted
 
     def toggle_pk_zone_alert(self):
         enabled = not bool(self.config.get("pk_zone_alert_enabled", True))
@@ -4249,10 +4266,10 @@ class MapEngine:
             and self.target_hwnd
             and not getattr(self, "favorite_dialog_dragging", False)
         ):
-            client = self.get_stable_client_rect()
+            client = wp.reference(self.get_stable_client_rect())
             offset = getattr(self, "favorite_dialog_offset", None)
             if client and offset:
-                x, y = client[0] + offset[0], client[1] + offset[1]
+                x, y = wp.fit(client, client[0]+offset[0], client[1]+offset[1], self.favorite_dialog.winfo_width(), self.favorite_dialog.winfo_height())
                 self.favorite_dialog.geometry(f"+{x}+{y}")
 
         if getattr(self, "auto_region_viewing", False):

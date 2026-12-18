@@ -1,3 +1,4 @@
+import window_policy as wp
 from godinavi.ui_fonts import current_font_family
 from modal_window import bind_modal_drag
 import tkinter as tk
@@ -292,7 +293,7 @@ class ToolbarCustomizeUI:
         y = pointer_y - ghost.winfo_reqheight() // 2
         rect = self.client_rect_provider()
         if rect:
-            left, top, right, bottom = rect
+            left, top, right, bottom = wp.bounds(rect)
             x = max(left, min(x, right - ghost.winfo_reqwidth()))
             y = max(top, min(y, bottom - ghost.winfo_reqheight()))
         ghost._drag_position = (int(x), int(y))
@@ -341,7 +342,7 @@ class ToolbarCustomizeUI:
         rect = self.client_rect_provider()
         self.window.update_idletasks()
         if rect:
-            left, top, right, bottom = rect
+            left, top, right, bottom = wp.bounds(rect)
             x = max(left, min(int(x), right - self.window.winfo_width()))
             y = max(top, min(int(y), bottom - self.window.winfo_height()))
         self.current_position = int(x), int(y)

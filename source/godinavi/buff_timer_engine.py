@@ -1,3 +1,4 @@
+import window_policy as wp
 from godinavi.ui_fonts import current_font_family
 from auto_ui.mode import legacy_enabled
 from auto_ui.region_display import exclude_from_capture
@@ -889,7 +890,7 @@ class BuffTimerApp:
         if not self.calibration_guide_drag_origin:
             return
         self.calibration_guide_drag_origin = None
-        client = get_client_screen_rect(self.target_hwnd) if self.target_hwnd else None
+        client = wp.timer.reference(get_client_screen_rect(self.target_hwnd)) if self.target_hwnd else None
         if client:
             self.config["calibration_guide_offset_x"] = self.calibration_guide_window.winfo_x() - client[0]
             self.config["calibration_guide_offset_y"] = self.calibration_guide_window.winfo_y() - client[1]
@@ -900,7 +901,7 @@ class BuffTimerApp:
         if not win:
             return
         win.update_idletasks()
-        client = get_client_screen_rect(self.target_hwnd) if self.target_hwnd else None
+        client = wp.timer.reference(get_client_screen_rect(self.target_hwnd)) if self.target_hwnd else None
         if not client or not self.target_hwnd:
             win.withdraw()
             return
@@ -911,6 +912,7 @@ class BuffTimerApp:
             offset_x = max(0, (right - left - win.winfo_reqwidth()) // 2)
             offset_y = max(0, (bottom - top - win.winfo_reqheight()) // 3)
         x, y = left + int(offset_x), top + int(offset_y)
+        x, y = wp.timer.fit(client, x, y, win.winfo_reqwidth(), win.winfo_reqheight())
         win.geometry(f"+{int(x)}+{int(y)}")
         attach_above(win, self.target_hwnd, x, y)
 
@@ -1486,8 +1488,8 @@ class BuffTimerApp:
             self.target_hwnd = None
             return False
         left, top, right, bottom = rect
-        client = get_client_screen_rect(self.target_hwnd)
-        if client and self.config.get("timer_attach_to_client", True):
+        client = wp.timer.reference(get_client_screen_rect(self.target_hwnd))
+        if client and (wp.client or self.config.get("timer_attach_to_client", True)):
             offset_x = self.config.get("timer_offset_x")
             offset_y = self.config.get("timer_offset_y")
             if offset_x is None or offset_y is None:
@@ -1508,8 +1510,8 @@ class BuffTimerApp:
 
     def clamp_window_position(self, x, y, width, height):
         client = get_client_screen_rect(self.target_hwnd) if self.target_hwnd else None
-        if client and self.config.get("timer_attach_to_client", True):
-            left, top, right, bottom = client
+        if client and (wp.client or self.config.get("timer_attach_to_client", True)):
+            left, top, right, bottom = wp.timer.bounds(client)
         else:
             # Use the complete virtual desktop as the safe fallback instead of
             # assuming the primary monitor begins at 0,0.
@@ -1529,7 +1531,7 @@ class BuffTimerApp:
         )
         self.config["timer_window_x"] = x
         self.config["timer_window_y"] = y
-        client = get_client_screen_rect(self.target_hwnd)
+        client = wp.timer.reference(get_client_screen_rect(self.target_hwnd))
         if client:
             self.config["timer_attach_to_client"] = True
             self.config["timer_offset_x"] = x - client[0]
@@ -1542,9 +1544,9 @@ class BuffTimerApp:
             self.save_config()
 
     def update_timer_attached_position(self):
-        if not self.config.get("timer_attach_to_client", True):
+        if not (wp.client or self.config.get("timer_attach_to_client", True)):
             return
-        client = get_client_screen_rect(self.target_hwnd)
+        client = wp.timer.reference(get_client_screen_rect(self.target_hwnd))
         if not client:
             return
         raw_x = client[0] + int(self.config.get("timer_offset_x", 18))

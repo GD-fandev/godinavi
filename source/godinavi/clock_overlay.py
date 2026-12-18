@@ -1,3 +1,4 @@
+import window_policy as wp
 from godinavi.ui_fonts import current_font_family
 from auto_ui.mode import legacy_enabled
 from auto_ui.region_display import exclude_from_capture
@@ -1497,7 +1498,7 @@ class ClockOverlay:
             return
         if not self.stopwatch_window.winfo_viewable():
             self.stopwatch_window.update_idletasks()
-        rect = self.target_rect_provider() if self.target_rect_provider else None
+        rect = wp.stopwatch.reference(self.target_rect_provider()) if self.target_rect_provider else None
         saved_x = self.settings.get("clock_stopwatch_overlay_offset_x")
         saved_y = self.settings.get("clock_stopwatch_overlay_offset_y")
         if rect and isinstance(saved_x, (int, float)) and isinstance(saved_y, (int, float)):
@@ -1506,9 +1507,15 @@ class ClockOverlay:
             x = self.window.winfo_x() + (self.window.winfo_width() - self.stopwatch_window.winfo_reqwidth()) // 2
             y = self.window.winfo_y() + self.window.winfo_height() + 4
         if rect:
+            rect = wp.stopwatch.bounds(rect)
             x = max(rect[0], min(x, rect[2] - self.stopwatch_window.winfo_reqwidth()))
             if y + self.stopwatch_window.winfo_reqheight() > rect[3]:
                 y = self.window.winfo_y() - self.stopwatch_window.winfo_reqheight() - 4
+        x, y = wp.stopwatch.fit(rect, x, y, self.stopwatch_window.winfo_reqwidth(), self.stopwatch_window.winfo_reqheight())
+        if rect and (saved_x is None or saved_y is None) and wp.clock.restricted() != wp.stopwatch.restricted():
+            anchor = wp.stopwatch.reference(self.target_rect_provider())
+            self.settings["clock_stopwatch_overlay_offset_x"] = x - anchor[0]
+            self.settings["clock_stopwatch_overlay_offset_y"] = y - anchor[1]
         owner = self.owner_hwnd_provider() if self.owner_hwnd_provider else None
         if owner:
             attach_above(self.stopwatch_window, owner, x, y)
@@ -1610,7 +1617,7 @@ class ClockOverlay:
         x = self.stopwatch_window.winfo_x() + (self.stopwatch_window.winfo_width() - window.winfo_reqwidth()) // 2
         above_y = self.stopwatch_window.winfo_y() - window.winfo_reqheight() - 3
         y = above_y
-        rect = self.target_rect_provider() if self.target_rect_provider else None
+        rect = wp.stopwatch.bounds(self.target_rect_provider()) if self.target_rect_provider else None
         if rect:
             x = max(rect[0], min(x, rect[2] - window.winfo_reqwidth()))
             y = max(rect[1], min(y, rect[3] - window.winfo_reqheight()))
@@ -1686,7 +1693,7 @@ class ClockOverlay:
             return
         start_x, start_y, origin_x, origin_y = self.stopwatch_overlay_drag_origin
         x, y = origin_x + event.x_root - start_x, origin_y + event.y_root - start_y
-        rect = self.target_rect_provider() if self.target_rect_provider else None
+        rect = wp.stopwatch.bounds(self.target_rect_provider()) if self.target_rect_provider else None
         if rect:
             x = max(rect[0], min(x, rect[2] - self.stopwatch_window.winfo_width()))
             y = max(rect[1], min(y, rect[3] - self.stopwatch_window.winfo_height()))
@@ -1704,7 +1711,7 @@ class ClockOverlay:
         self.save_stopwatch_overlay_position()
 
     def save_stopwatch_overlay_position(self):
-        rect = self.target_rect_provider() if self.target_rect_provider else None
+        rect = wp.stopwatch.reference(self.target_rect_provider()) if self.target_rect_provider else None
         if not rect or not self.exists(self.stopwatch_window):
             return
         self.settings["clock_stopwatch_overlay_offset_x"] = self.stopwatch_window.winfo_x() - rect[0]
@@ -1833,7 +1840,7 @@ class ClockOverlay:
         header, grip, lock = self.ensure_stopwatch_header(), self.ensure_stopwatch_grip(), self.ensure_stopwatch_lock()
         x, y = self.stopwatch_window.winfo_x(), self.stopwatch_window.winfo_y()
         width, height = self.stopwatch_window.winfo_width(), self.stopwatch_window.winfo_height()
-        rect = self.target_rect_provider() if self.target_rect_provider else None
+        rect = wp.stopwatch.bounds(self.target_rect_provider()) if self.target_rect_provider else None
         header_height = 28
         header_y = y - header_height - 4
         if rect and header_y < rect[1]:
@@ -2029,7 +2036,7 @@ class ClockOverlay:
         window.update_idletasks()
         x = self.window.winfo_x() + (self.window.winfo_width() - window.winfo_reqwidth()) // 2
         y = self.window.winfo_y() + self.window.winfo_height() + 4
-        rect = self.target_rect_provider() if self.target_rect_provider else None
+        rect = wp.clock.bounds(self.target_rect_provider()) if self.target_rect_provider else None
         if rect:
             x = max(rect[0], min(x, rect[2] - window.winfo_reqwidth()))
             if y + window.winfo_reqheight() > rect[3]:
@@ -2082,7 +2089,7 @@ class ClockOverlay:
     def position(self):
         if not self.exists(self.window) or self.drag_origin or self.resize_origin:
             return
-        rect = self.target_rect_provider() if self.target_rect_provider else None
+        rect = wp.clock.reference(self.target_rect_provider()) if self.target_rect_provider else None
         if not rect:
             self.window.withdraw()
             return
@@ -2094,8 +2101,7 @@ class ClockOverlay:
         saved_y = self.settings.get("clock_overlay_offset_y")
         x = left + int(saved_x) if isinstance(saved_x, (int, float)) else left + max(0, (right - left - width) // 2)
         y = top + int(saved_y) if isinstance(saved_y, (int, float)) else top + 8
-        x = max(left, min(x, right - width))
-        y = max(top, min(y, bottom - height))
+        x, y = wp.clock.fit(rect, x, y, width, height)
         owner = self.owner_hwnd_provider() if self.owner_hwnd_provider else None
         if owner:
             attach_above(self.window, owner, x, y)
@@ -2131,7 +2137,7 @@ class ClockOverlay:
             return
         start_x, start_y, origin_x, origin_y = self.drag_origin
         x, y = origin_x + event.x_root - start_x, origin_y + event.y_root - start_y
-        rect = self.target_rect_provider() if self.target_rect_provider else None
+        rect = wp.clock.bounds(self.target_rect_provider()) if self.target_rect_provider else None
         if rect:
             x = max(rect[0], min(x, rect[2] - self.window.winfo_width()))
             y = max(rect[1], min(y, rect[3] - self.window.winfo_height()))
@@ -2149,7 +2155,7 @@ class ClockOverlay:
         self.save_position()
 
     def save_position(self):
-        rect = self.target_rect_provider() if self.target_rect_provider else None
+        rect = wp.clock.reference(self.target_rect_provider()) if self.target_rect_provider else None
         if not rect or not self.exists(self.window):
             return
         self.settings["clock_overlay_offset_x"] = self.window.winfo_x() - rect[0]
@@ -2277,7 +2283,7 @@ class ClockOverlay:
             return
         header, grip, lock = self.ensure_header(), self.ensure_grip(), self.ensure_lock()
         x, y, width, height = self.window.winfo_x(), self.window.winfo_y(), self.window.winfo_width(), self.window.winfo_height()
-        rect = self.target_rect_provider() if self.target_rect_provider else None
+        rect = wp.clock.bounds(self.target_rect_provider()) if self.target_rect_provider else None
         header_height = 28
         header_y = y - header_height - 4
         if rect and header_y < rect[1]:
