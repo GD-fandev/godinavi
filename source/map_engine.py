@@ -611,11 +611,19 @@ def find_best_map_match(name_results, maps, active_map=None):
                     continue
                 if recognized_key == alias_key:
                     score = 1.0
-                elif map_record.get("kind") == "facility-art":
-                    # Short facility names must not steal similarly named outdoor maps.
-                    continue
                 else:
-                    score = difflib.SequenceMatcher(None, recognized_key, alias_key).ratio()
+                    matcher = difflib.SequenceMatcher(None, recognized_key, alias_key)
+                    if map_record.get("kind") == "facility-art":
+                        # Permit one OCR character error in a sufficiently long
+                        # facility name, without accepting truncated town names.
+                        if min(len(recognized_key), len(alias_key)) < 6:
+                            continue
+                        errors = sum(max(i2-i1, j2-j1)
+                                     for tag, i1, i2, j1, j2 in matcher.get_opcodes()
+                                     if tag != 'equal')
+                        if errors > 1:
+                            continue
+                    score = matcher.ratio()
                 if score > best_for_map[0]:
                     best_for_map = (score, language_key)
         if best_for_map[1] is not None:

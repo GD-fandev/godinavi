@@ -2,6 +2,35 @@
   "schemaVersion": 2,
   "entries": [
     {
+      "id": "client-3.3.1",
+      "kind": "client",
+      "version": "3.3.1",
+      "components": [
+        "core"
+      ],
+      "publishedAt": "2026-12-18T14:12:30Z",
+      "changes": {
+        "KR": {
+          "summary": "가디내비",
+          "details": [
+            "[오류 수정]\n\n  • 시설 일러스트 표시\n      · 일본어 신전 등 일부 시설에서 지명 인식 오차로 일러스트가 표시되지 않고 미니맵이 사라지던 문제를 수정했습니다.\n"
+          ]
+        },
+        "JP": {
+          "summary": "ガディナビ",
+          "details": [
+            "[不具合修正]\n\n  • 施設イラストの表示\n      · 日本語表示の神殿など、一部の施設で地名の読み取り誤差によりイラストが表示されず、ミニマップが消える問題を修正しました。\n"
+          ]
+        },
+        "EN": {
+          "summary": "GodiNavi",
+          "details": [
+            "[Bug Fixes]\n\n  • Facility Illustrations\n      · Fixed an issue where minor map-name recognition errors prevented illustrations from appearing in some facilities, including temples in Japanese, and caused the minimap to disappear.\n"
+          ]
+        }
+      }
+    },
+    {
       "id": "client-3.3.0",
       "kind": "client",
       "version": "3.3.0",
