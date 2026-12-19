@@ -19,6 +19,7 @@ from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps, ImageTk
 
 from paddle_ocr_backend import PaddleOcrBackend
+from durability_visibility import number_obscured
 from modal_window import activate_modal, bind_modal_escape
 from v2_runtime_assets import materialize_runtime_assets
 
@@ -392,7 +393,6 @@ class DurabilityMonitor:
         self.dialog = None
         self.dialog_offset = None
         self.dialog_dragging = False
-        self.low_icons = set()
         self.icon_misses = {}
         self.threshold_vars = {}
         self.preview_labels = {}
@@ -1033,6 +1033,9 @@ class DurabilityMonitor:
         results = {}
         for part, image in images.items():
             try:
+                if number_obscured(image):
+                    results[part] = None
+                    continue
                 variants = self._prepare_capture_variants(image)
                 primary = recognized_integer(self.ocr.recognize(variants[0], "en"))
                 baseline = getattr(self, "last_values", {}).get(part)
@@ -1092,9 +1095,8 @@ class DurabilityMonitor:
                     continue
                 low = bbox == layout.bbox(f"durability_low:{part}")
                 icons[part] = low
-                if low:
-                    # LOW is a text label. Never pass it through digit recognition.
-                    continue
+                # LOW moves the digits above the icon; the selected box still
+                # contains a numeric durability value and uses the same OCR.
             else:
                 bbox = self._part_bbox(part, rect)
             try:
@@ -1155,25 +1157,17 @@ class DurabilityMonitor:
     def _accept_results(self, results, now, icons=None):
         # None denotes manual regions. An empty mapping is a valid frame
         # with no equipment icons. Pending or discarded frames never enter here.
-        if not hasattr(self, "low_icons"):
-            self.low_icons, self.icon_misses = set(), {}
+        if not hasattr(self, "icon_misses"):
+            self.icon_misses = {}
         for part in PARTS:
             if icons is not None and part not in icons:
                 self.icon_misses[part] = self.icon_misses.get(part, 0) + 1
                 if self.icon_misses[part] < 2:
                     continue
                 self._clear_reading(part)
-                self.low_icons.discard(part)
             else:
                 self.icon_misses[part] = 0
-                if icons and icons.get(part):
-                    self._clear_reading(part)
-                    self.low_icons.add(part)
-                    self.last_valid_at[part] = now
-                elif (icons is None or self.last_valid_at[part] is None
-                      or now - self.last_valid_at[part] >= OCR_VALUE_HOLD_SECONDS):
-                    self.low_icons.discard(part)
-            value = results.get(part) if icons is None or icons.get(part) is False else None
+            value = results.get(part) if icons is None or part in icons else None
             if value is not None:
                 self.preview_values[part] = value
                 self.preview_valid_at[part] = now
@@ -1213,8 +1207,6 @@ class DurabilityMonitor:
                 self.candidate_hits[part] = 0
                 if self.last_valid_at[part] is None or now - self.last_valid_at[part] >= OCR_VALUE_HOLD_SECONDS:
                     self.last_values[part] = None
-            if self.last_values[part] is not None:
-                self.low_icons.discard(part)
             if part in self.preview_labels:
                 preview_value = self.preview_values[part]
                 if (
@@ -1224,16 +1216,14 @@ class DurabilityMonitor:
                 ):
                     preview_value = None
                 display = str(preview_value) if preview_value is not None else "\u2014"
-                self.preview_labels[part].configure(text="LOW" if part in self.low_icons else display)
+                self.preview_labels[part].configure(text=display)
 
     def _monitored(self, part):
-        return self.last_values[part] is not None or part in getattr(self, "low_icons", ())
+        return self.last_values[part] is not None
 
     def _low_parts(self):
         threshold_parts = self._numeric_threshold_parts()
-        return [part for part in PARTS if self._monitored(part) and (
-            self.last_values[part] is None or self.last_values[part] <= 10 or part in threshold_parts
-        )]
+        return [part for part in PARTS if part in threshold_parts]
 
     def _low_durability(self):
         return bool(self._low_parts())
@@ -1321,7 +1311,7 @@ class DurabilityMonitor:
                 continue
             if preview:
                 value = "XX"
-            elif self.last_values[part] is None or self.last_values[part] <= 10:
+            elif self.last_values[part] is None:
                 value = TEXTS[self.language]["check_equipment"]
             else:
                 value = self.last_values[part]

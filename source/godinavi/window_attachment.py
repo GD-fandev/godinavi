@@ -52,6 +52,12 @@ user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
 user32.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint]
 user32.SetForegroundWindow.argtypes = [wintypes.HWND]
 user32.SetForegroundWindow.restype = wintypes.BOOL
+user32.SetActiveWindow.argtypes = [wintypes.HWND]
+user32.SetActiveWindow.restype = wintypes.HWND
+user32.SetFocus.argtypes = [wintypes.HWND]
+user32.SetFocus.restype = wintypes.HWND
+user32.GetFocus.argtypes = []
+user32.GetFocus.restype = wintypes.HWND
 user32.GetAsyncKeyState.argtypes = [ctypes.c_int]
 user32.GetAsyncKeyState.restype = ctypes.c_short
 kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
@@ -255,6 +261,30 @@ def make_activatable_toolwindow(window, topmost=False, request_foreground=True):
 def focus_native_window(hwnd):
     if hwnd:
         user32.SetForegroundWindow(hwnd)
+
+
+def focus_clicked_input(window, widget):
+    """Direct input-click only: activate this thread's window and its child.
+
+    Set both Tk's logical field focus and Windows' native keyboard receiver.
+    Tk routes keys from its toplevel client HWND to the logical focused field.
+    Never use this from show/move/refresh callbacks or global mouse bindings.
+    """
+    make_activatable_toolwindow(window, request_foreground=True)
+    handle = native_window_handle(window)
+    user32.SetActiveWindow(handle)
+    widget.focus_force()
+    # A blinking Tk caret only reflects logical focus. Explicitly focus the
+    # Tk client HWND, not the native wrapper returned by GetAncestor: Windows
+    # must deliver keyboard messages to Tk as well. Keep the native receiver
+    # at the toplevel so normal Tk Tab traversal can choose the next field.
+    client = window.winfo_id()
+    user32.SetFocus(client)
+    from auto_ui.diagnostics import emit
+    emit('modal_input_focus', interval=0, widget_class=widget.winfo_class(),
+         native_focus_matches=user32.GetFocus() == client,
+         foreground_matches=user32.GetForegroundWindow() == handle,
+         tk_focus_matches=window.focus_get() is widget)
 
 
 def is_minimized(hwnd) -> bool:

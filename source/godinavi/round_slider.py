@@ -12,6 +12,7 @@ class RoundSlider(tk.Canvas):
         self.value = self.minimum
         self.length = int(length)
         self.thumb_radius = 6
+        self.enabled = True
         super().__init__(master, width=self.length, height=18, bg=background,
                          highlightthickness=0, bd=0, cursor="hand2", takefocus=True)
         self.trough_color = trough
@@ -20,8 +21,8 @@ class RoundSlider(tk.Canvas):
         self.outline_color = outline
         self.bind("<Button-1>", self._set_from_pointer, add="+")
         self.bind("<B1-Motion>", self._set_from_pointer, add="+")
-        self.bind("<Left>", lambda _event: self.set(self.value - 1), add="+")
-        self.bind("<Right>", lambda _event: self.set(self.value + 1), add="+")
+        self.bind("<Left>", lambda _event: self._step(-1), add="+")
+        self.bind("<Right>", lambda _event: self._step(1), add="+")
         self.bind("<Configure>", lambda _event: self._draw(), add="+")
         self.set(value)
 
@@ -33,11 +34,22 @@ class RoundSlider(tk.Canvas):
         self._draw()
 
     def _set_from_pointer(self, event):
+        if not self.enabled:
+            return
         self.focus_set()
         left = self.thumb_radius + 1
         right = max(left + 1, self.winfo_width() - self.thumb_radius - 1)
         ratio = max(0.0, min(1.0, (event.x - left) / (right - left)))
         self.set(self.minimum + ratio * (self.maximum - self.minimum))
+
+    def _step(self, amount):
+        if self.enabled:
+            self.set(self.value + amount)
+
+    def set_enabled(self, enabled):
+        self.enabled = bool(enabled)
+        self.configure(state='normal' if self.enabled else 'disabled',
+                       cursor='hand2' if self.enabled else 'arrow', takefocus=self.enabled)
 
     def _draw(self):
         if not self.winfo_exists():

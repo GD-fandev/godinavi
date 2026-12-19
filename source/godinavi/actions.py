@@ -8,7 +8,7 @@ Action = Callable[[], None]
 @dataclass(frozen=True)
 class QuickAction:
     label: str | Callable[[], str]
-    callback: Action
+    callback: Action | None
     enabled: Callable[[], bool] | None = None
 
 

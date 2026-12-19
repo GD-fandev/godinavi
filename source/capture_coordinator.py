@@ -3,7 +3,6 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 from desktop_capture import DesktopCapture
-from PIL import ImageGrab
 from auto_ui.diagnostics import emit, frame_summary
 
 
@@ -18,6 +17,7 @@ class CaptureCoordinator:
         self.cached_frame = None
         self.cached_at = 0.0
         self.camera = None
+        self._init_retry_at = 0.0
         self.backend = "Desktop Duplication"
         self._requests = threading.RLock()
         self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="screen-capture")
@@ -25,10 +25,13 @@ class CaptureCoordinator:
         self._requested_rect = None
         self._request_generation = 0
         self._closed = False
+        self._ready_frame = None
+        self._ready_rect = None
+        self._ready_at = 0.0
         try:
             self.camera = DesktopCapture()
         except Exception as exc:
-            self.backend = "ImageGrab fallback"
+            self._init_retry_at = time.monotonic() + 5.0
             emit('capture_backend_init_failed', error=exc)
         emit('capture_backend_ready', backend=self.backend)
 
@@ -38,17 +41,19 @@ class CaptureCoordinator:
         with self._requests:
             if self._closed:
                 return None
-            result = None
-            age = float('inf')
+            age = time.monotonic() - self._ready_at
+            result = (self._ready_frame if self._ready_rect == rect and age <= 1.0 else None)
             if self._future is not None:
                 if not self._future.done():
-                    return None
+                    return result
                 try:
                     if self._requested_rect == rect and self._future_generation == self._request_generation:
                         result, captured_at = self._future.result()
                         age = time.monotonic() - captured_at
                         if age > 1.0:
                             result = None
+                        elif result is not None:
+                            self._ready_frame, self._ready_rect, self._ready_at = result, rect, captured_at
                 except Exception as exc:
                     emit('capture_worker_exception', error=exc)
             if result is None or age >= self.max_age_seconds:
@@ -78,19 +83,25 @@ class CaptureCoordinator:
             started = time.perf_counter()
             cpu_started = time.process_time()
             emit('capture_begin', backend=self.backend, rect=rect)
+            if self.camera is None and time.monotonic() >= self._init_retry_at:
+                try:
+                    self.camera = DesktopCapture()
+                except Exception as exc:
+                    self._init_retry_at = time.monotonic() + 5.0
+                    emit('capture_backend_init_failed', error=exc)
             if self.camera is not None:
                 try:
                     frame, _info = self.camera.capture_client(rect)
+                    self.backend = _info.get('backend', self.backend)
                 except Exception as exc:
                     emit('capture_failed', error=exc, backend=self.backend, rect=rect)
                     # Output topology/access can change after a monitor switch.
                     # Release duplicated outputs and retry on the next tick.
                     self.camera.close()
-                    self.camera = DesktopCapture()
                     self.invalidate()
                     return None
             else:
-                frame = ImageGrab.grab(bbox=rect, all_screens=True).convert("RGB")
+                return None
             if self.performance is not None:
                 self.performance.record(
                     "capture_full_client",
@@ -110,6 +121,8 @@ class CaptureCoordinator:
         if hasattr(self, '_requests'):
             with self._requests:
                 self._request_generation += 1
+                self._ready_frame = self._ready_rect = None
+                self._ready_at = 0.0
         with self.lock:
             self.cached_rect = None
             self.cached_frame = None

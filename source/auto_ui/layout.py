@@ -32,7 +32,7 @@ def logical_regions(size, scale, geometry=None):
     for part,x in (("weapon",670),("armor",705),("shield",740)):
         result["durability:"+part]=text("DUR_"+part.upper()+"_VALUE",(center+x,h-90))
         result["icon:"+part]=(center+x,h-90,center+x+34,h-77)
-        # Steam LOW branch: same icon at H-140, LOW text (1,13,32,15).
+        # Steam LOW branch: same icon at H-140, raised digits (1,13,32,15).
         result["durability_low:"+part]=text("DUR_"+part.upper()+"_LOW",(center+x,h-140))
         result["icon_low:"+part]=(center+x,h-140,center+x+34,h-127)
     return result

@@ -277,6 +277,7 @@ class PrototypeApp:
         self.missing_client_labels = {}
         self.missing_client_drag_origin = None
         self.version_window = None
+        self.playtime_monitor = None
         self.dock: OverlayDock | None = None
         self.map_update_ui: MapUpdateUI | None = None
         self.app_update_ui: AppUpdateUI | None = None
@@ -454,6 +455,8 @@ class PrototypeApp:
             self._complete_monster_notice,
         )
         self._start_tray_icon()
+        from .playtime_monitor import PlaytimeMonitor
+        self.playtime_monitor = PlaytimeMonitor(self)
         self.root.after(100, self._follow_godius)
         self.root.after(1500, self._start_tutorial_notice_flow)
 
@@ -838,6 +841,8 @@ class PrototypeApp:
         return "🌐 語言" if self.map_engine and self.map_engine.ui_language == "ZH" else "🌐 LANGUAGE"
 
     def shutdown(self):
+        if getattr(self, 'playtime_monitor', None) is not None:
+            self.playtime_monitor.close()
         if hasattr(self, "map_controls"):
             self.map_controls.close()
         if hasattr(self, "party_client"):
@@ -913,12 +918,12 @@ class PrototypeApp:
             outer, text=texts["version_title"], bg="#5a4932", fg="#ffe09a",
             anchor="w", padx=14, pady=10, font=(family, 11, "bold"),
         ).pack(fill="x")
-        version_text = "\n".join(version_lines(language))
-        tk.Label(
-            outer, text=version_text, justify="left",
-            bg="#17130f", fg="#f1e5c7", padx=28, pady=24,
-            font=(family, 11, "bold"),
-        ).pack(fill="both", expand=True)
+        version_body = tk.Frame(outer, bg="#17130f", padx=28, pady=24)
+        version_body.pack(fill="both", expand=True)
+        for line in version_lines(language):
+            label = tk.Label(version_body, text=line, justify="left", anchor="w",
+                             bg="#17130f", fg="#f1e5c7", font=(family, 11, "bold"))
+            label.pack(fill="x")
 
         def close():
             if self.version_window and self.version_window.winfo_exists():
@@ -933,6 +938,17 @@ class PrototypeApp:
         ).pack(side="bottom", anchor="e", padx=12, pady=(0, 12))
         place_modal(win, minimum_width=390, minimum_height=330 if v2_runtime_enabled() else 210, position_key="version_dialog")
         bind_modal_escape(win, close)
+
+    def playtime_label(self):
+        if getattr(self, 'playtime_monitor', None) is not None:
+            return self.playtime_monitor.label()
+        from .playtime_monitor import LABELS
+        language = self.map_engine.ui_language if self.map_engine else 'KR'
+        return f"{LABELS.get(language, LABELS['EN'])} : 00:00:00"
+
+    def open_playtime_alert(self):
+        if self.playtime_monitor is not None:
+            self.playtime_monitor.alerts.open()
 
     def _create_items(self, configured=True) -> list[DockItem]:
         texts = DOCK_TEXTS[self.map_engine.ui_language if self.map_engine else "KR"]
@@ -962,6 +978,7 @@ class PrototypeApp:
             map_actions.append(QuickAction(texts["map_update_available"], self.open_map_update))
         settings_actions = [
             QuickAction(self.current_language_name, self.cycle_language),
+            QuickAction(self.playtime_label, self.open_playtime_alert),
             QuickAction(self.auto_region_label, self.toggle_auto_regions),
             QuickAction(
                 lambda: texts["map_boundary_on"] if wp.overlay_default() else texts["map_boundary_off"],

@@ -606,6 +606,55 @@ TUTORIALS = (
 )
 
 
+TUTORIALS += ({'id': 'Tutorial_009_playtime',
+  'titles': {'KR': '플레이타임 측정과 알림 설정',
+             'JP': 'プレイ時間の計測と通知設定',
+             'EN': 'Playtime tracking and alert settings',
+             'ZH': '遊玩時間計算與提醒設定'},
+  'blocks': [{'image': 'icons/godinavi/settings.jpg', 'max_width': 75, 'max_height': 70},
+             {'image': 'tutorials/tutorial_009_playtime_menu.png'},
+             {'text': {'KR': '이제 내 캐릭터별 오늘의 플레이타임을 알아볼 수 있습니다.\n'
+                             '우측 상단 UI의 최대 HP/MP/SP를 읽어 고유 캐릭터를 판단합니다.\n'
+                             '때문에 엄밀하게는 가디우스의 플레이타임이 아니라 가디내비의 가동시간이라고 하는 것이 정확한 표현입니다.\n'
+                             '\n'
+                             '우측 상단의 UI가 가려지면 플레이타임 측정이 중단되므로 정확한 결과를 얻고 싶으시다면 우측 상단 UI가 가려지지 않도록 해주세요.\n'
+                             '레벨업을 통해 최대치가 변경되면 해당 캐릭터의 정보를 갱신합니다.\n'
+                             '플레이하는 캐릭터를 변경하면 별도로 플레이타임을 측정합니다.\n'
+                             '캐릭터의 HP/MP/SP로 구분하기 때문에 공교롭게도 다른 캐릭터임에도 해당 수치가 완전히 동일하면 가디내비는 캐릭터를 구분할 수 없음에 '
+                             '주의해주세요.',
+                       'JP': 'キャラクターごとに今日のプレイ時間を確認できるようになりました。画面右上のUIに表示される最大HP/MP/SPを読み取り、キャラクターを識別します。厳密にはガディウス全体のプレイ時間ではなく、ガディナビの稼働中に計測した時間です。\n'
+                             '\n'
+                             '右上のUIが隠れると計測が中断されます。正確に計測するにはUIを隠さないようにしてください。レベルアップで最大値が変わるとキャラクター情報を更新します。キャラクターを切り替えると別々に計測します。別のキャラクターでも最大HP/MP/SPがすべて同じ場合、ガディナビは区別できません。',
+                       'EN': "You can now check today's playtime for each character. GodiNavi identifies "
+                             'characters by reading maximum HP/MP/SP from the upper-right UI. Strictly '
+                             'speaking, this measures time tracked while GodiNavi is running, rather than '
+                             'all time spent in Godius.\n'
+                             '\n'
+                             'Tracking pauses when the upper-right UI is covered. Keep it visible for '
+                             "accurate results. When leveling up changes the maximum values, the character's "
+                             'information is updated. Switching characters tracks their playtime separately. '
+                             'If different characters happen to have exactly the same maximum HP/MP/SP, '
+                             'GodiNavi cannot distinguish them.',
+                       'ZH': '現在可以查看每個角色今天的遊玩時間。GodiNavi會讀取右上角UI的最大HP/MP/SP來識別角色。嚴格來說，這是GodiNavi運行期間所計算的時間，而非所有Godius遊玩時間。\n'
+                             '\n'
+                             '右上角UI被遮住時會暫停計時。若要獲得準確結果，請保持UI可見。升級導致最大值改變時，會更新角色資訊。切換角色後會分別計算時間。如果不同角色的最大HP/MP/SP恰好完全相同，GodiNavi將無法區分。'}},
+             {'image': 'tutorials/tutorial_009_playtime_alert.png'},
+             {'text': {'KR': '메뉴를 클릭하면 플레이타임 알림을 설정할 수 있습니다.\n'
+                             '플레이타임은 매일 0시에 초기화되며 고유 캐릭터 판단을 처음부터 다시합니다.\n'
+                             '\n'
+                             '캐릭터의 고유정보는 외부 네트워크로 공유되지 않으며, 이에 따라 하루에 다른 여러 PC에서 플레이한 기록은 합산되지 않습니다.',
+                       'JP': 'メニューをクリックするとプレイ時間通知を設定できます。プレイ時間は毎日0時にリセットされ、キャラクターの識別も最初から行います。\n'
+                             '\n'
+                             'キャラクターの識別情報は外部ネットワークに共有されません。そのため、同じ日に複数のPCでプレイした時間は合算されません。',
+                       'EN': 'Click the menu to configure playtime alerts. Playtime resets at midnight every '
+                             'day, and character identification starts afresh.\n'
+                             '\n'
+                             'Character identifiers are not shared over external networks, so playtime from '
+                             'different PCs on the same day is not combined.',
+                       'ZH': '點擊選單即可設定遊玩時間提醒。遊玩時間每天0時重設，並重新識別角色。\n'
+                             '\n'
+                             '角色識別資訊不會透過外部網路分享，因此同一天在不同PC上的遊玩時間不會合併。'}}]},)
+
 class TutorialUI:
     def __init__(self, master, language_provider, config, save_config):
         self.master = master

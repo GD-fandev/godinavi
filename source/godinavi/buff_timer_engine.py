@@ -16,16 +16,13 @@ from ctypes import wintypes
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont, ImageGrab, ImageTk
+from PIL import Image, ImageDraw, ImageFont, ImageTk
 
 from .window_attachment import attach_above, focus_native_window
 from .buff_manual_settings import ManualBuffSettings, input_state, load_bindings
 from v2_runtime_assets import materialize_runtime_assets
 
-try:
-    import dxcam
-except Exception:
-    dxcam = None
+from capture_coordinator import CaptureCoordinator
 
 
 if getattr(sys, "frozen", False):
@@ -454,7 +451,7 @@ class BuffTimerApp:
         self.target_provider = target_provider
         self.on_calibration_confirmed = on_calibration_confirmed
         self.performance = performance
-        self.capture_coordinator = capture_coordinator
+        self.capture_coordinator = capture_coordinator or CaptureCoordinator(performance=performance)
         self.owns_capture_coordinator = capture_coordinator is None
         self.closed = False
         self.overlays_temporarily_hidden = False
@@ -515,7 +512,7 @@ class BuffTimerApp:
         self.last_timer_geometry = ""
         self.last_timer_monitor = None
         self.last_timer_position = None
-        self.capture_backend = capture_coordinator.backend if capture_coordinator is not None else "Desktop Duplication"
+        self.capture_backend = self.capture_coordinator.backend
         self.desktop_camera = None
         # The user-facing debug menu is gone. Keep the diagnostic viewer
         # available only through an explicit developer environment flag.
@@ -530,13 +527,6 @@ class BuffTimerApp:
         self.debug_capture_source = None
         self.debug_capture_save_button = None
         self.debug_capture_save_status = None
-        if self.capture_coordinator is None and dxcam is not None:
-            try:
-                self.desktop_camera = dxcam.create(output_color="RGB", processor_backend="numpy")
-            except Exception:
-                self.desktop_camera = None
-        if self.capture_coordinator is None and self.desktop_camera is None:
-            self.capture_backend = "ImageGrab fallback"
 
         self.root = tk.Toplevel(master)
         # An OFF timer must never be mapped at Tk's default/stale absolute
@@ -1323,9 +1313,9 @@ class BuffTimerApp:
         self.closed = True
         if self.manual_settings:
             self.manual_settings.close()
-        if self.owns_capture_coordinator and self.desktop_camera is not None:
+        if self.owns_capture_coordinator:
             try:
-                self.desktop_camera.release()
+                self.capture_coordinator.close()
             except Exception:
                 pass
         self.save_control_window_position()
@@ -2130,17 +2120,7 @@ class BuffTimerApp:
         return best_score
 
     def capture_client_frame(self, client_rect):
-        if self.capture_coordinator is not None:
-            return self.capture_coordinator.request_frame(client_rect)
-        if self.desktop_camera is not None:
-            array = self.desktop_camera.grab(
-                region=tuple(int(value) for value in client_rect),
-                new_frame_only=False,
-            )
-            if array is None:
-                return None
-            return Image.fromarray(array, mode="RGB")
-        return ImageGrab.grab(bbox=client_rect).convert("RGB")
+        return self.capture_coordinator.request_frame(client_rect)
 
     def crop_bbox_from_client_frame(self, client_frame, client_rect, bbox):
         client_left, client_top, _client_right, _client_bottom = client_rect
@@ -2167,7 +2147,7 @@ class BuffTimerApp:
                 if client_frame is None:
                     return None
                 return self.crop_bbox_from_client_frame(client_frame, client_rect, bbox)
-        return ImageGrab.grab(bbox=bbox).convert("RGB")
+        return None
 
     def update_debug_capture_preview(self, capture, bbox, status):
         if not self.debug_capture_enabled or not self.debug_capture_window:

@@ -2,6 +2,47 @@
   "schemaVersion": 2,
   "entries": [
     {
+      "id": "client-3.3.3",
+      "kind": "client",
+      "version": "3.3.3",
+      "components": [
+        "core",
+        "runtime",
+        "ui_assets",
+        "maps"
+      ],
+      "publishedAt": "2026-12-19T16:39:29Z",
+      "changes": {
+        "KR": {
+          "summary": "가디내비",
+          "details": [
+            "[새로운 기능]\n\n  • 캐릭터별 플레이타임과 알림\n      · 설정 메뉴에서 캐릭터별 오늘의 누적 플레이타임을 확인할 수 있는 기능을 추가했습니다.\n      · 캐릭터를 변경하면 별도로 시간을 측정하며, 레벨업 후에도 같은 캐릭터의 기록을 이어갑니다. 기록은 매일 0시에 초기화됩니다.\n      · 플레이타임 메뉴를 클릭하면 원하는 시간·분에 소리와 팝업으로 알림을 받을 수 있습니다. 알림 음량 조절과 미리 듣기를 지원합니다.\n      · 가디내비 실행 중 우측 상단 UI를 읽을 수 있을 때 측정하며, 다른 PC의 기록은 합산하지 않습니다. 최대 HP/MP/SP가 모두 같은 캐릭터는 구분하지 못할 수 있습니다.\n      · 사용 방법을 안내하는 「플레이타임 측정과 알림 설정」 튜토리얼을 추가했습니다.\n",
+            "[오류 수정]\n\n  • 화면 인식 호환성\n      · 일부 PC에서 화면을 가져오지 못해 미니맵과 내구도 등의 인식 기능을 사용할 수 없던 문제를 수정했습니다.\n      · 해당 PC에서 정상 동작하는 방식을 자동으로 기억해 다음 실행에도 사용합니다.\n",
+            "[오류 수정]\n\n  • 내구도 인식과 경고\n      · 내구도가 낮아 숫자 위치가 바뀐 상태에서도 실제 수치를 읽고, 사용자가 설정한 경고 기준을 적용하도록 수정했습니다.\n      · 경고창에서도 판독한 내구도 수치를 확인할 수 있습니다.\n      · 숫자가 아이콘에 가려졌을 때 잘못된 수치로 경고하던 문제를 수정했습니다.\n",
+            "[오류 수정]\n\n  • 지하로 이름 표시 — 지도 데이터\n      · 람파스 지하로 1~3층을 루크레시아 지하로로 잘못 인식하던 문제를 수정했습니다.\n      · 이 수정은 지도 데이터 업데이트가 필요합니다.\n"
+          ]
+        },
+        "JP": {
+          "summary": "ガディナビ",
+          "details": [
+            "[新機能]\n\n  • キャラクター別のプレイ時間と通知\n      · 設定メニューで、キャラクターごとの本日の累計プレイ時間を確認できる機能を追加しました。\n      · キャラクターを切り替えると個別に計測し、レベルアップ後も同じキャラクターの記録を引き継ぎます。記録は毎日0時にリセットされます。\n      · プレイ時間のメニューをクリックすると、指定した時間・分に達した際の音とポップアップによる通知を設定できます。通知音の音量調節と試聴に対応しています。\n      · ガディナビの起動中、画面右上のUIを読み取れる間に計測します。別のPCの記録は合算されません。最大HP・MP・SPがすべて同じキャラクターは区別できない場合があります。\n      · 使い方を紹介する「プレイ時間の計測と通知設定」チュートリアルを追加しました。\n",
+            "[不具合修正]\n\n  • 画面認識の互換性\n      · 一部のPCで画面を取得できず、ミニマップや耐久度などの認識機能を使用できない問題を修正しました。\n      · そのPCで正常に動作する方式を自動的に記憶し、次回の起動時にも使用します。\n",
+            "[不具合修正]\n\n  • 耐久度の認識と警告\n      · 耐久度が低くなって数値の表示位置が変わった場合も実際の数値を読み取り、設定した警告基準を適用するよう修正しました。\n      · 警告ウィンドウでも読み取った耐久度を確認できます。\n      · 数値がアイコンに隠れた際、誤った数値で警告する問題を修正しました。\n",
+            "[不具合修正]\n\n  • 地下道名の表示 — 地図データ\n      · ランパス地下道1～3階をルクレシア地下道と誤認識する問題を修正しました。\n      · この修正を適用するには地図データの更新が必要です。\n"
+          ]
+        },
+        "EN": {
+          "summary": "GodiNavi",
+          "details": [
+            "[New Features]\n\n  • Per-character playtime and alerts\n      · Added today's accumulated playtime for each character to the Settings menu.\n      · Playtime is tracked separately when you switch characters, and the same character's record continues after leveling up. Records reset at midnight each day.\n      · Click the playtime menu to set sound and popup alerts for a duration in hours and minutes. Alert volume adjustment and sound preview are supported.\n      · Time is tracked while GodiNavi is running and can read the upper-right UI. Records from different PCs are not combined. Characters with identical maximum HP, MP, and SP may not be distinguishable.\n      · Added the “Playtime tracking and alert settings” tutorial.\n",
+            "[Bug Fixes]\n\n  • Screen recognition compatibility\n      · Fixed an issue on some PCs where screen capture failed, preventing features such as minimap and durability recognition from working.\n      · The method that works on the PC is remembered automatically and used again on the next launch.\n",
+            "[Bug Fixes]\n\n  • Durability recognition and warnings\n      · Fixed durability recognition to read the actual value and apply your warning threshold even when low durability changes the number's position.\n      · The recognized durability value is also shown in the warning window.\n      · Fixed warnings being triggered by incorrect readings when an icon covered the number.\n",
+            "[Bug Fixes]\n\n  • Underground passage names — Map data\n      · Fixed Rampas underground passage floors 1–3 being incorrectly recognized as Lucreshia underground passage.\n      · This fix requires a map data update.\n"
+          ]
+        }
+      }
+    },
+    {
       "id": "client-3.3.2",
       "kind": "client",
       "version": "3.3.2",

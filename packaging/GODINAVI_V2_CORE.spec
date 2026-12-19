@@ -37,6 +37,9 @@ hiddenimports = [
     # at runtime. V2 deliberately supports only the ONNX Runtime engine.
     "rapidocr.main", "rapidocr.inference_engine.onnxruntime",
     "dxcam.core.duplicator", "dxcam.processor._numpy_kernels",
+    "dxcam.core.winrt_duplicator", "winrt.windows.graphics.capture",
+    "winrt.windows.graphics.capture.interop", "winrt.windows.graphics.directx",
+    "winrt.windows.graphics.directx.direct3d11.interop",
 ]
 excludes = [
     # Optional RapidOCR engines and developer/conversion stacks. OCR models are

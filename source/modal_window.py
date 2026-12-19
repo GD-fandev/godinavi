@@ -119,6 +119,11 @@ def track(window, key=None):
 
 
 def place_modal(window, minimum_width=600, minimum_height=500, position_key=None):
+    # On Windows, Tk combines override-redirect + transient into WS_CHILD.
+    # attach_above must set an owner on a popup, never reparent a child HWND
+    # into the game's process. Native ownership is managed by attach_above.
+    if window.overrideredirect():
+        window.transient('')
     window.update_idletasks()
     requested_width = max(minimum_width, window.winfo_reqwidth())
     requested_height = max(minimum_height, window.winfo_reqheight())
@@ -229,12 +234,11 @@ def activate_modal(window):
     try:
         if not window.winfo_exists():
             return
-        # Modal entry normally follows a direct user click. Removing
-        # WS_EX_NOACTIVATE is sufficient; SetForegroundWindow + focus_force
-        # can leave a game-owned popup fighting subsequent clicks on unrelated
-        # applications. Keep focus local to Tk instead.
+        # Opening/refreshing a modal must not force foreground focus. Explicit
+        # input clicks are handled separately by bind_modal_input_focus below.
         make_activatable_toolwindow(window, request_foreground=False)
         window.focus_set()
+        bind_modal_input_focus(window)
         if not getattr(window, "_modal_cleanup_bound", False):
             def cleanup(event):
                 if event.widget is not window:
@@ -250,6 +254,43 @@ def activate_modal(window):
             window._modal_cleanup_bound = True
     except Exception:
         pass
+
+
+def bind_modal_input_focus(window):
+    """Focus editable children on a real click, never from a refresh timer.
+
+    An override-redirect utility window is owned by the nonactivating dock.
+    Giving the toplevel Tk focus on opening is not sufficient to guarantee
+    native keyboard focus when the user returns to one of its input fields.
+    """
+    def clicked(event):
+        widget = event.widget
+        if widget.winfo_class() not in ('Entry', 'TEntry', 'Spinbox', 'TSpinbox', 'Text', 'TCombobox'):
+            return
+        if widget.winfo_toplevel() is not window or str(widget.cget('state')) == 'disabled':
+            return
+        from godinavi.window_attachment import focus_clicked_input
+        focus_clicked_input(window, widget)
+
+    def install(widget):
+        if widget.winfo_toplevel() is not window:
+            return
+        if widget.winfo_class() in ('Entry', 'TEntry', 'Spinbox', 'TSpinbox', 'Text', 'TCombobox'):
+            if not getattr(widget, '_modal_input_focus_bound', False):
+                # Widget bindings run before Entry/Text class bindings. Activate
+                # before Tk performs its normal cursor/selection handling; leave
+                # the class bindings (including all editing keys) untouched.
+                widget.bind('<ButtonPress-1>', clicked, add='+')
+                widget._modal_input_focus_bound = True
+        for child in widget.winfo_children():
+            install(child)
+
+    install(window)
+    if not getattr(window, '_modal_input_focus_bound', False):
+        # Also cover fields created after activate_modal(), without global binds
+        # or polling. A Map event is setup only and never transfers focus.
+        window.bind('<Map>', lambda event: install(event.widget), add='+')
+        window._modal_input_focus_bound = True
 
 
 def bind_modal_escape(window, close_callback):

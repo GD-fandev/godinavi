@@ -1,6 +1,9 @@
-"""DXGI full-output capture followed by client cropping; no GDI fallback."""
+"""Visible full-monitor capture with remembered DXGI/WGC failover, then crop."""
+import os
+import time
 from PIL import Image
 from auto_ui.diagnostics import emit
+from capture_preferences import CapturePreferences
 
 
 def intersect(a, b):
@@ -9,11 +12,58 @@ def intersect(a, b):
 
 
 class DesktopCapture:
-    def __init__(self, module=None):
+    def __init__(self, module=None, preferences=None):
         if module is None:
             import dxcam as module
         self.module = module
         self.cameras = {}
+        self.preferences = preferences if preferences is not None else CapturePreferences()
+        self.backends = {}
+        self.retry_at = {}
+        self.waiting_since = {}
+
+    def _release(self, key):
+        self.waiting_since.pop(key, None)
+        camera = self.cameras.pop(key, None)
+        if camera is not None:
+            try:
+                camera.release()
+            except Exception:
+                pass
+
+    def _grab_output(self, key, name, size):
+        if time.monotonic() < self.retry_at.get(key, 0):
+            return None
+        preferred = self.backends.get(key, self.preferences.get(name))
+        other = 'winrt' if preferred == 'dxgi' else 'dxgi'
+        for backend in (preferred, other):
+            self.backends[key] = backend
+            try:
+                camera = self.cameras.get(key)
+                if camera is None:
+                    if backend == 'winrt':
+                        os.environ.setdefault('DXCAM_WINRT_CURSOR_CAPTURE', '0')
+                    camera = self.module.create(device_idx=key[0], output_idx=key[1],
+                        output_color='RGB', backend=backend, processor_backend='numpy')
+                    self.cameras[key] = camera
+                    emit('capture_output_ready', interval=0, output=name, backend=backend)
+                # Both backends capture the WHOLE monitor, with visible occlusion.
+                frame = camera.grab(new_frame_only=False)
+                if frame is None:
+                    started = self.waiting_since.setdefault(key, time.monotonic())
+                    if time.monotonic() - started < 3.0:
+                        return None
+                    raise RuntimeError('Capture frame wait timed out')
+                if frame.ndim != 3 or frame.shape[2] != 3 or (frame.shape[1], frame.shape[0]) != size:
+                    raise RuntimeError('Monitor frame dimensions changed')
+                self.waiting_since.pop(key, None)
+                self.preferences.remember(name, backend)
+                return frame
+            except Exception as exc:
+                self._release(key)
+                emit('capture_output_failed', error=exc, output=name, backend=backend)
+        self.retry_at[key] = time.monotonic() + 5.0
+        return None
 
     def capture_client(self, rect):
         left, top, right, bottom = rect
@@ -38,32 +88,22 @@ class DesktopCapture:
                 if overlap is None:
                     continue
                 key = (device_id, output_id)
-                camera = self.cameras.get(key)
-                if camera is None:
-                    camera = self.module.create(device_idx=device_id, output_idx=output_id,
-                        output_color="RGB", backend="dxgi", processor_backend="numpy")
-                    self.cameras[key] = camera
+                name = str(getattr(output, 'devicename', f'{device_id}:{output_id}'))
                 # Deliberately NO region argument. Crop only after full output acquisition.
-                frame = camera.grab(new_frame_only=False)
+                frame = self._grab_output(key, name, (r.right-r.left, r.bottom-r.top))
                 if frame is None:
-                    raise RuntimeError("Desktop Duplication 프레임 없음 · 다음 캡처에서 재시도")
-                if (frame.shape[1], frame.shape[0]) != (r.right-r.left, r.bottom-r.top):
-                    raise RuntimeError("모니터 크기 변경 감지 · 프레임 폐기")
+                    return None, {'backend': self.backends.get(key), 'waiting': True}
                 full = Image.fromarray(frame, mode="RGB")
                 x1, y1, x2, y2 = overlap
                 client.paste(full.crop((x1-r.left, y1-r.top, x2-r.left, y2-r.top)), (x1-left, y1-top))
                 covered += (x2-x1)*(y2-y1)
-                outputs.append({"device": device_id, "output": output_id, "desktop_rect": desktop,
+                outputs.append({"device": device_id, "output": output_id, "backend": self.backends[key], "desktop_rect": desktop,
                                 "full_frame_size": full.size})
         if covered != (right-left)*(bottom-top):
             raise RuntimeError("게임 영역이 모니터 밖에 있어 전체 캡처 불가")
-        return client, {"backend": "DXGI Desktop Duplication", "strategy": "full_output_then_client_crop",
+        return client, {"backend": '+'.join(sorted({o['backend'] for o in outputs})), "strategy": "full_output_then_client_crop",
                         "outputs": outputs}
 
     def close(self):
-        for camera in self.cameras.values():
-            try:
-                camera.release()
-            except Exception:
-                pass
-        self.cameras.clear()
+        for key in list(self.cameras):
+            self._release(key)

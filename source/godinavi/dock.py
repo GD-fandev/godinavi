@@ -915,7 +915,7 @@ class OverlayDock:
             return
         if item.secondary is not None:
             item.secondary()
-        elif item.quick_actions:
+        elif item.quick_actions and item.quick_actions[0].callback is not None:
             item.quick_actions[0].callback()
         else:
             self.set_message(f"{item.label}: 세부 설정 준비 중")
@@ -1098,6 +1098,13 @@ class OverlayDock:
                 continue
             action_enabled = action.enabled is None or action.enabled()
             resolved_label = resolved_labels[row - 1]
+            if action.callback is None:
+                status_label = tk.Label(panel, text=resolved_label, anchor="w", bg=PANEL,
+                                        fg=TEXT, padx=10, font=(ui_family, 9), cursor="arrow")
+                status_label.grid(row=row, column=0, sticky="nsew", pady=1)
+                if callable(action.label):
+                    self._refresh_status_label(status_label, action.label)
+                continue
             action_button = tk.Button(
                 panel,
                 text=resolved_label,
@@ -1117,6 +1124,8 @@ class OverlayDock:
                 cursor="hand2" if action_enabled else "arrow",
             )
             action_button.grid(row=row, column=0, sticky="nsew", pady=1)
+            if callable(action.label):
+                self._refresh_status_label(action_button, action.label)
             if action_enabled:
                 action_button.bind("<Enter>", lambda _event, current=action_button: current.configure(bg=PANEL_HOVER, fg="#fff7df"))
                 action_button.bind("<Leave>", lambda _event, current=action_button: current.configure(bg=PANEL, fg=TEXT))
@@ -1175,6 +1184,21 @@ class OverlayDock:
         if self.hide_job:
             self.root.after_cancel(self.hide_job)
             self.hide_job = None
+
+    @staticmethod
+    def _refresh_status_label(widget, provider):
+        state = {}
+        def refresh():
+            state['job'] = None
+            if widget.winfo_exists():
+                widget.configure(text=provider())
+                state['job'] = widget.after(500, refresh)
+        def cancel(event):
+            if event.widget is widget and state.get('job'):
+                widget.after_cancel(state['job'])
+                state['job'] = None
+        widget.bind('<Destroy>', cancel, add='+')
+        state['job'] = widget.after(500, refresh)
 
     def _destroy_flyout(self):
         self._cancel_show_flyout()
